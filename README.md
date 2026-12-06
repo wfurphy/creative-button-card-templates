@@ -1,5 +1,7 @@
 # Creative Button-Card Templates
 
+> ‼️ Update to v0.3.3+ to fix cards breaking on Button-Card v7.1.x
+
 ![release](https://img.shields.io/github/v/release/wfurphy/creative-button-card-templates)
 ![license](https://img.shields.io/github/license/wfurphy/creative-button-card-templates)
 
