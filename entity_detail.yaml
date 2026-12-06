@@ -16,6 +16,9 @@ entity_detail:
         let htmlList =
         `
         <style>
+          :root {
+            --table-row-background-color: color-mix(in srgb,var(--ha-card-background),#FFFF 10%);
+          }
           div {
             user-select: auto !important;
           }

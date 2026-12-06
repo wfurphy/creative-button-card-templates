@@ -5,6 +5,7 @@ climate:
     - entity
     - dynamic_icons
   variables:
+    default_hvac_mode: auto
     _service_data:
       hvac_mode: "auto"
     #icon_on: mdi:radiator
@@ -37,8 +38,7 @@ climate:
     data: >
       [[[
         if (variables.switch_entity) return {};
-
-        return (entity.state === 'off') ? { hvac_mode: 'auto' } : { hvac_mode: 'off' }
+        return (entity.state === 'off') ? { hvac_mode: variables.default_hvac_mode } : { hvac_mode: 'off' }
       ]]]
   icon: >
     [[[ return (variables.switch_entity && states[variables.switch_entity].state == 'off') || ['standby', 'off'].includes(entity.state) ? 'mdi:radiator-disabled' : 'mdi:radiator'; ]]]
@@ -53,6 +53,7 @@ climate:
       --ha-card-border-color: transparent;
     }
     #c > * {
+      position: relative;
       width: 100%;
       margin-top: -72px;
       opacity: 0.7;
@@ -61,6 +62,8 @@ climate:
     #c > *:hover {
       opacity: 0.9;
     }
+
+
   custom_fields:
     c:
       force_recreate: true
@@ -81,5 +84,4 @@ climate:
       c:
         - width: 100%
         - margin-top: 10px
-
         ###
