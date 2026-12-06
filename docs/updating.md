@@ -1,5 +1,11 @@
 # Updating
 
+## Updating to v0.3.3
+
+v0.3.3 fixes cards broken by Button-Card 7.1 ([#23](https://github.com/wfurphy/creative-button-card-templates/issues/23)). No changes to your dashboard's card settings are needed. Follow the YAML or Storage (UI) mode steps below. In Storage (UI) mode, you must copy the new `cbc.yml` into your dashboard to get the fix.
+
+> 🙋‍♂️ If your custom templates copied the old `getOwnPropertySymbols` snippet from `bc_config`, switch them to [`variables.__config`](reference/advanced-usage.md#button-card-config-bc_config).
+
 ## YAML Mode
 
 1. Open a terminal on your HA install.
