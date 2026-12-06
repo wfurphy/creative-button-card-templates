@@ -14,8 +14,16 @@ Applies to any agent or model. Overrides global agent rules where more specific.
 - Never commit to `master`, `main` or `develop`. Branch off an up-to-date `master`.
 - Every fix needs a GitHub issue. Search existing issues first (`gh issue list --search ...`); if none exists, create one (`gh issue create`) before branching.
 - Fix branches: `fix/<issue-number>-<short-name>` (eg. `fix/23-button-card-7-1-compat`). Feature branches: `feature/<short-name>`. Anything else: ask.
-- Commit progressively and on completion, referencing the issue (`(#23)`). Don't push, open PRs or release unless asked.
+- Commit progressively and on completion, referencing the issue (`(#23)`).
 - PR titles end with the issue number in brackets (eg. `Fix Button-Card 7.1 compatibility (#23)`). PR descriptions: link the issue (`Fixes #23`), summarise changes and testing. Never mention AI or agents.
+
+## Safety
+
+- **Never push to, create, delete or otherwise modify any branch or tag on `origin` without the maintainer's express permission for that action.** Permission covers only what was asked; ask again next time.
+- Never force-push, or rewrite (rebase, amend, reset) commits that have been pushed.
+- Never merge PRs, publish releases or change repository settings. Other GitHub changes (issues, PRs, labels) only as these rules require or when asked.
+- Ask before destructive local commands (`git reset --hard`, `git clean`, `git checkout -- <path>`, deleting files you didn't create).
+- Never commit secrets, tokens or `.env` files. Never run `bin/*` against a real Home Assistant config; use temp dirs like the tests do.
 
 ## Versioning
 
