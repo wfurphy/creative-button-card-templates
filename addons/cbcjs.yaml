@@ -110,6 +110,7 @@ cbcjs:
             this.version = this.__ls('version', variables?.__cbc_version || 'v0.3.0', this.LS.SET);
             this.availableVersion = this.__ls('available_version');
             this.updateLink = this.__ls('update_link');
+            this.updateMessage = this.__ls('update_message')?.text;
             this.firstCheck = this.__ls('first_check', null);
             this.lastFail = this.__ls('check_last_fail');
             this.failQty = this.__ls('check_fail_qty', 0);
@@ -792,6 +793,7 @@ cbcjs:
 
               this.availableVersion = this.__ls('available_version', out, this.LS.SET);
               this.updateLink = this.__ls('update_link', responseBody?.data?.updateLink, this.LS.SET);
+              this.updateMessage = this.__setUpdateMessage(responseBody?.data?.message);
               this.lastCheck = this.__ls('last_check', thisCheck, this.LS.SET);
               this.failQty = this.__ls('check_fail_qty', 0, this.LS.SET);
               this.checkQty = this.__lsInc('check_qty');
@@ -806,53 +808,73 @@ cbcjs:
           }
 
           /**
-           * Render the version information in the console.
+           * Store the optional message from the update API, or clear it when the API doesn't provide one.
+           * Stored as an object so LocalStorage hydration never coerces the text into another type.
+           * @param {any} message Message from the update API response
+           * @returns {string|undefined} The trimmed message, or undefined if missing, empty or not a string
+           */
+          __setUpdateMessage(message) {
+            const text = typeof message === 'string' ? message.trim() : '';
+            if (!text) return this.__lsDelete('update_message');
+            return this.__ls('update_message', { text }, this.LS.SET)?.text;
+          }
+
+          /**
+           * URL for the available update.
+           * @returns {string} The update link from the API or the GitHub release for the available version
+           */
+          __updateUrl() {
+            return this.updateLink || `https://github.com/wfurphy/creative-button-card-templates/releases/tag/${this.availableVersion}`;
+          }
+
+          /**
+           * Render the version information, any update details and the update message in the console.
            * @returns {CreativeButtonCardJS} this for chaining
            */
           __renderConsole() {
-            console.info(
-              '%c CREATIVE BUTTON-CARD TEMPLATES %c '.concat(
-                this.version,
-                ' ',
-                this.update
-                  ? `\n%c Update Available (${this.lastCheck?.toLocaleDateString()})  %c ${this.availableVersion} `
-                  : '',
-                this.update
-                  ? `\n%c${this.updateLink || `https://github.com/wfurphy/creative-button-card-templates/releases/tag/${this.availableVersion}`}`
-                  : '\n%chttps://github.com/wfurphy/creative-button-card-templates',
-              ),
+            let text = `%c CREATIVE BUTTON-CARD TEMPLATES %c ${this.version} `;
+            const styles = [
               'color: black; background: #1bccac; font-weight: 700;',
               'color: #1bccac; background: black; font-weight: 700;',
-              this.update ? 'color: black; background: #ff7f50; font-weight: 700;' : '',
-              this.update ? 'color: #ff7f50; background: black; font-weight: 500;' : '',
-              '',
-            );
+            ];
+
+            if (this.update) {
+              text += `\n%c Update Available (${this.lastCheck?.toLocaleDateString()})  %c ${this.availableVersion} `;
+              styles.push(
+                'color: black; background: #ff7f50; font-weight: 700;',
+                'color: #ff7f50; background: black; font-weight: 500;',
+              );
+            }
+
+            if (this.updateMessage) {
+              // Escape `%` so the message can't be read as a console format specifier.
+              text += `\n%c${this.updateMessage.replaceAll('%', '%%')}`;
+              styles.push('font-weight: 700;');
+            }
+
+            text += `\n%c${this.update ? this.__updateUrl() : 'https://github.com/wfurphy/creative-button-card-templates'}`;
+            styles.push('');
+
+            console.info(text, ...styles);
             return this;
           }
 
           /**
-           * Send Notification if there is an update available
+           * Send Notification if there is an update available, including the update message if there is one.
            * @returns {CreativeButtonCardJS} this for chaining
            */
           __notifyUpdate() {
             if (!this.update || !this.checkNotify) return;
 
             helpers.toast({
-              message: `Creative Button-Card Update Available`,
+              message: this.updateMessage
+                ? `Creative Button-Card Update Available: ${this.updateMessage}`
+                : 'Creative Button-Card Update Available',
               duration: 5000,
               dismissible: true,
               action: {
                 text: `Get ${this.availableVersion}`,
-                action: () =>
-                  setTimeout(
-                    () =>
-                      window.open(
-                        this.updateLink ||
-                          `https://github.com/wfurphy/creative-button-card-templates/releases/tag/${this.availableVersion}`,
-                        '_blank',
-                      ),
-                    500,
-                  ),
+                action: () => setTimeout(() => window.open(this.__updateUrl(), '_blank'), 500),
               },
             });
             return this;

@@ -34,6 +34,8 @@ cbc_settings:
 
 As of version 0.3, there is an automated check so you can know if updates are available. **This feature does not send any data from your Home Assistant instance to any external server.** It is optional and you can set the check frequency and notifications in `custom/cbc_settings.yaml`.
 
+From v0.3.3, the version check can also include a short message about the release (for example, a new requirement). When there is one, it's shown in the browser console with the version details and in the update notification.
+
 ### Version Check Settings `_cbc_settings.check_version:`
 
 | Variable | Values | Default | Description |

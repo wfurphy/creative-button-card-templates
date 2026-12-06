@@ -15,7 +15,7 @@ Applies to any agent or model. Overrides global agent rules where more specific.
 - Every fix needs a GitHub issue. Search existing issues first (`gh issue list --search ...`); if none exists, create one (`gh issue create`) before branching.
 - Fix branches: `fix/<issue-number>-<short-name>` (eg. `fix/23-button-card-7-1-compat`). Feature branches: `feature/<short-name>`. Anything else: ask.
 - Commit progressively and on completion, referencing the issue (`(#23)`). Don't push, open PRs or release unless asked.
-- PR descriptions: link the issue (`Fixes #23`), summarise changes and testing. Never mention AI or agents.
+- PR titles end with the issue number in brackets (eg. `Fix Button-Card 7.1 compatibility (#23)`). PR descriptions: link the issue (`Fixes #23`), summarise changes and testing. Never mention AI or agents.
 
 ## Versioning
 
