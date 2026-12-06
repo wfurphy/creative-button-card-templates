@@ -26,7 +26,7 @@ for arg in "$@"; do
 done
 
 if [ -z "$comments" ]; then
-  echo 'button_card_templates:' > cbc.yml && cat addons/*.yaml *.yaml $ic | sed -nr '/^ *#+[^\w]/!p' | sed -n '/^ *\/\/ /!p' | sed -n '/^ *$/!p' | sed 's/^/  /' | sed 's/\(__cbclm: \)yaml/\1storage/' >> cbc.yml
+  echo 'button_card_templates:' > cbc.yml && cat addons/*.yaml *.yaml $ic | sed -nr '/^ *(#{2}|#\s)/!p' | sed -n '/^ *\/\/ /!p' | sed -n '/^ *$/!p' | sed 's/^/  /' | sed 's/\(__cbclm: \)yaml/\1storage/' >> cbc.yml
 else
   echo 'button_card_templates:' > cbc.yml && cat addons/*.yaml *.yaml $ic | sed -n '/^ *$/!p' | sed 's/^/  /' | sed 's/\(__cbclm: \)yaml/\1storage/' >> cbc.yml
 fi

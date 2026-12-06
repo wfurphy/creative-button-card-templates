@@ -5,6 +5,7 @@ climate:
     - entity
     - dynamic_icons
   variables:
+    default_hvac_mode: auto
     _service_data:
       hvac_mode: "auto"
     #icon_on: mdi:radiator
@@ -37,11 +38,32 @@ climate:
     data: >
       [[[
         if (variables.switch_entity) return {};
-
-        return (entity.state === 'off') ? { hvac_mode: 'auto' } : { hvac_mode: 'off' }
+        return (entity.state === 'off') ? { hvac_mode: variables.default_hvac_mode } : { hvac_mode: 'off' }
       ]]]
   icon: >
     [[[ return (variables.switch_entity && states[variables.switch_entity].state == 'off') || ['standby', 'off'].includes(entity.state) ? 'mdi:radiator-disabled' : 'mdi:radiator'; ]]]
+  extra_styles: |
+    #c {
+      --ha-card-background: transparent;
+      --card-background-color: transparent;
+      --ha-card-backdrop-filter: none;
+      --ha-card-box-shadow: none;
+      --ha-card-border-radius: 0;
+      --ha-card-border-width: 0;
+      --ha-card-border-color: transparent;
+    }
+    #c > * {
+      position: relative;
+      width: 100%;
+      margin-top: -72px;
+      opacity: 0.7;
+      z-index: 3;
+    }
+    #c > *:hover {
+      opacity: 0.9;
+    }
+
+
   custom_fields:
     c:
       force_recreate: true
@@ -50,26 +72,6 @@ climate:
         features: >
           [[[ return [...new Map(variables.features.map(v => [v.type, v])).values()]; ]]]
         entity: "[[[ return entity?.entity_id ]]]"
-        card_mod:
-          style: |
-            ha-card {
-              background: none;
-              box-shadow: none;
-              border: none;
-              opacity: 0.7;
-              width: 100%;
-              z-index: 3;
-              margin-top: -22px;
-            }
-            ha-tile-icon, ha-tile-info {
-              display: none;
-            }
-            ha-card:hover {
-              opacity: 0.9;
-            }
-            ha-tile-container {
-              margin-top: -50px !important;
-            }
   styles:
     grid:
       - grid-template-areas: '"i i n" "i i l" "c c c"'
@@ -77,10 +79,9 @@ climate:
       - grid-template-columns: 1fr 1fr 4fr
     icon:
       - color: >
-          [[[ return (variables.switch_entity && states[variables.switch_entity].state == 'off') || ['standby', 'off'].includes(entity.state) ? 'var(--primary-text-color)' : 'var(--accent-color)'; ]]]
+          [[[ return (variables.switch_entity && states[variables.switch_entity].state == 'off') || ['standby', 'off'].includes(entity.state) ? 'var(--primary-text-color)' : 'var(--state-icon-active-color)'; ]]]
     custom_fields:
       c:
         - width: 100%
         - margin-top: 10px
-
         ###
