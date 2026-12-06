@@ -12,14 +12,16 @@ Applies to any agent or model. Overrides global agent rules where more specific.
 
 - Uncommitted changes before you start? Stop and ask the maintainer. Never stash, commit or discard them yourself.
 - Never commit to `master`, `main` or `develop`. Branch off an up-to-date `master`.
-- Fix branches: `fix/<issue-number>-<short-name>` (eg. `fix/23-button-card-7-1-compat`). Other work or no issue: ask for the name.
+- Every fix needs a GitHub issue. Search existing issues first (`gh issue list --search ...`); if none exists, create one (`gh issue create`) before branching.
+- Fix branches: `fix/<issue-number>-<short-name>` (eg. `fix/23-button-card-7-1-compat`). Feature branches: `feature/<short-name>`. Anything else: ask.
 - Commit progressively and on completion, referencing the issue (`(#23)`). Don't push, open PRs or release unless asked.
+- PR descriptions: link the issue (`Fixes #23`), summarise changes and testing. Never mention AI or agents.
 
 ## Versioning
 
-- Beta: the second number is major until `1.0.0` (`v0.3.x` to `v0.4.0`).
+- Beta, `v0.MAJOR.MINOR` until `1.0.0`: breaking or significant changes bump the second number (`v0.3.x` to `v0.4.0`); fixes and non-breaking changes bump the third (`v0.3.2` to `v0.3.3`).
 - Version lives in `addons/cbcjs.yaml` `__cbc_version` (must start with `v`). Change it only when asked.
-- Note template changes in headers: `# :: @Changes v0.4::> ...`, `@Breaking` for breaking changes.
+- Note template changes in headers: `# :: @Changes v0.3.3::> ...`, `@Breaking` for breaking changes.
 
 ## Testing
 

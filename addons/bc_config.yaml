@@ -1,5 +1,5 @@
-# :: @Changes v0.4::> Read the resolved config from the card's `_config` property. Button-Card 7.1 stores
-#                     `undefined` reactive properties against Symbol keys, which broke the Symbol lookup (#23)
+# :: @Changes v0.3.3::> Read the resolved config from the card's `_config` property. Button-Card 7.1 stores
+#                       `undefined` reactive properties against Symbol keys, which broke the Symbol lookup (#23)
 bc_config:
   variables:
     __config: "[[[ return this._config ]]]"
