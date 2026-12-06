@@ -23,6 +23,14 @@ cbc_settings:
         # :: Show Update Available Notification ::> true|false (default: true)
         notify: true
 
+        # Message Notification
+        # The update check can include a short message about a release, which is always shown in
+        # the browser console. When there's an update, it's also included in the notification above.
+        # Set this to true to show the message as a notification when there isn't an update.
+
+        # :: Show Message Notification ::> true|false (default: false)
+        notify_message: false
+
       # :::::::::::::::::::::::: Template Usage Stats :::::::::::::::::::::::::::::::::::::::::::::>
       stats:
         # Template Usage Stats - FOR YOUR USE ONLY

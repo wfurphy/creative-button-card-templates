@@ -25,6 +25,7 @@ cbc_settings:
         auto: true
         frequency: 14
         notify: true
+        notify_message: false
       stats:
         generate: false
         hash_panels: false
@@ -34,7 +35,7 @@ cbc_settings:
 
 As of version 0.3, there is an automated check so you can know if updates are available. **This feature does not send any data from your Home Assistant instance to any external server.** It is optional and you can set the check frequency and notifications in `custom/cbc_settings.yaml`.
 
-From v0.3.3, the version check can also include a short message about the release (for example, a new requirement). When there is one, it's shown in the browser console with the version details and in the update notification.
+From v0.3.3, the version check can also include a short message about the release (for example, a new requirement). When there is one, it's shown in the browser console with the version details. If there's an update, the message is also shown on a new line in the update notification. On Home Assistant versions before 2026.12 it's shown after the title instead, as those versions can't show a second line.
 
 ### Version Check Settings `_cbc_settings.check_version:`
 
@@ -43,6 +44,7 @@ From v0.3.3, the version check can also include a short message about the releas
 | `auto` | Boolean (true/false) | `true` | Should CBC Check for updates. |
 | `frequency` | Number (7 - 90) | `14` | How often to check for updates (in days). This is reset if you clear your browser's local storage for your Home Assistant domain. Check is performed once on first run, and then according to the check frequency.|
 | `notify` | Boolean (true/false) | `true` | If an update is available show a 5 sec notification at the bottom of the dashboard on first load with a link to get the update. |
+| `notify_message` | Boolean (true/false) | `false` | If there's a message but no update, show the message in a 5 sec notification at the bottom of the dashboard on first load. Messages are always shown in the browser console, and in the update notification when there's an update (if `notify` is on). |
 
 > 🙋‍♂️ _There is no data from your Home Assistant instance sent to any external server by the version check._
 
