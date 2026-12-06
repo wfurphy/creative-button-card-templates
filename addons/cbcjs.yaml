@@ -6,7 +6,7 @@ cbcjs:
     - bc_config
     - cbc_helpers
   variables:
-    __cbc_version: v0.3.2
+    __cbc_version: v0.3.3
     __cbc_lovelace_method: "[[[ return hass?.panels?.[hass.panelUrl]?.config?.mode ?? 'unknown' ]]]"
     __cbc_error: >
       [[[
@@ -93,6 +93,11 @@ cbcjs:
               variables?.__cbc_settings?.check_version?.notify ?? true,
               this.LS.SET,
             );
+            this.notifyMessage = this.__ls(
+              'check_notify_message',
+              variables?.__cbc_settings?.check_version?.notify_message ?? false,
+              this.LS.SET,
+            );
             this.generateStats = this.__ls(
               'generate_stats',
               variables?.__cbc_settings?.stats?.generate ?? false,
@@ -110,6 +115,7 @@ cbcjs:
             this.version = this.__ls('version', variables?.__cbc_version || 'v0.3.0', this.LS.SET);
             this.availableVersion = this.__ls('available_version');
             this.updateLink = this.__ls('update_link');
+            this.updateMessage = this.__ls('update_message')?.text;
             this.firstCheck = this.__ls('first_check', null);
             this.lastFail = this.__ls('check_last_fail');
             this.failQty = this.__ls('check_fail_qty', 0);
@@ -349,10 +355,8 @@ cbcjs:
                 (this.failQty > 5 && Date.now() - Number(this.lastFail.getTime()) >= this.__dToMs(1)) ||
                 Date.now() - Number(this.lastCheck.getTime()) >= Number(checkWindowMs);
               if (shouldCheck) await this.__setVersion(mustCheck);
-              if (this.availableVersion && this.version !== this.availableVersion) {
-                this.update = true;
-                this.__notifyUpdate();
-              }
+              this.update = !!this.availableVersion && this.version !== this.availableVersion;
+              this.__notify();
             } catch (e) {
               this.handler(e);
             }
@@ -792,6 +796,7 @@ cbcjs:
 
               this.availableVersion = this.__ls('available_version', out, this.LS.SET);
               this.updateLink = this.__ls('update_link', responseBody?.data?.updateLink, this.LS.SET);
+              this.updateMessage = this.__setUpdateMessage(responseBody?.data?.message);
               this.lastCheck = this.__ls('last_check', thisCheck, this.LS.SET);
               this.failQty = this.__ls('check_fail_qty', 0, this.LS.SET);
               this.checkQty = this.__lsInc('check_qty');
@@ -806,56 +811,96 @@ cbcjs:
           }
 
           /**
-           * Render the version information in the console.
+           * Store the optional message from the update API, or clear it when the API doesn't provide one.
+           * Stored as an object so LocalStorage hydration never coerces the text into another type.
+           * @param {any} message Message from the update API response
+           * @returns {string|undefined} The trimmed message, or undefined if missing, empty or not a string
+           */
+          __setUpdateMessage(message) {
+            const text = typeof message === 'string' ? message.trim() : '';
+            if (!text) return this.__lsDelete('update_message');
+            return this.__ls('update_message', { text }, this.LS.SET)?.text;
+          }
+
+          /**
+           * URL for the available update.
+           * @returns {string} The update link from the API or the GitHub release for the available version
+           */
+          __updateUrl() {
+            return this.updateLink || `https://github.com/wfurphy/creative-button-card-templates/releases/tag/${this.availableVersion}`;
+          }
+
+          /**
+           * Render the version information, any update details and the update message in the console.
            * @returns {CreativeButtonCardJS} this for chaining
            */
           __renderConsole() {
-            console.info(
-              '%c CREATIVE BUTTON-CARD TEMPLATES %c '.concat(
-                this.version,
-                ' ',
-                this.update
-                  ? `\n%c Update Available (${this.lastCheck?.toLocaleDateString()})  %c ${this.availableVersion} `
-                  : '',
-                this.update
-                  ? `\n%c${this.updateLink || `https://github.com/wfurphy/creative-button-card-templates/releases/tag/${this.availableVersion}`}`
-                  : '\n%chttps://github.com/wfurphy/creative-button-card-templates',
-              ),
+            let text = `%c CREATIVE BUTTON-CARD TEMPLATES %c ${this.version} `;
+            const styles = [
               'color: black; background: #1bccac; font-weight: 700;',
               'color: #1bccac; background: black; font-weight: 700;',
-              this.update ? 'color: black; background: #ff7f50; font-weight: 700;' : '',
-              this.update ? 'color: #ff7f50; background: black; font-weight: 500;' : '',
-              '',
-            );
+            ];
+
+            if (this.update) {
+              text += `\n%c Update Available (${this.lastCheck?.toLocaleDateString()})  %c ${this.availableVersion} `;
+              styles.push(
+                'color: black; background: #ff7f50; font-weight: 700;',
+                'color: #ff7f50; background: black; font-weight: 500;',
+              );
+            }
+
+            if (this.updateMessage) {
+              // Escape `%` so the message can't be read as a console format specifier.
+              text += `\n%c${this.updateMessage.replaceAll('%', '%%')}`;
+              styles.push('font-weight: 700;');
+            }
+
+            text += `\n%c${this.update ? this.__updateUrl() : 'https://github.com/wfurphy/creative-button-card-templates'}`;
+            styles.push('');
+
+            console.info(text, ...styles);
             return this;
           }
 
           /**
-           * Send Notification if there is an update available
+           * Show a notification when there is an update available (if `notify` is enabled), or when there
+           * is only an update message (if `notify_message` is enabled). The message is included if there is one.
            * @returns {CreativeButtonCardJS} this for chaining
            */
-          __notifyUpdate() {
-            if (!this.update || !this.checkNotify) return;
-
-            helpers.toast({
-              message: `Creative Button-Card Update Available`,
-              duration: 5000,
-              dismissible: true,
-              action: {
-                text: `Get ${this.availableVersion}`,
-                action: () =>
-                  setTimeout(
-                    () =>
-                      window.open(
-                        this.updateLink ||
-                          `https://github.com/wfurphy/creative-button-card-templates/releases/tag/${this.availableVersion}`,
-                        '_blank',
-                      ),
-                    500,
-                  ),
-              },
-            });
+          __notify() {
+            if (this.update && this.checkNotify) {
+              helpers.toast({
+                ...this.__toastText('Creative Button-Card Update Available'),
+                duration: 5000,
+                dismissable: true,
+                action: {
+                  text: `Get ${this.availableVersion}`,
+                  action: () => setTimeout(() => window.open(this.__updateUrl(), '_blank'), 500),
+                },
+              });
+            } else if (!this.update && this.updateMessage && this.notifyMessage) {
+              helpers.toast({
+                ...this.__toastText('Creative Button-Card Templates'),
+                duration: 5000,
+                dismissable: true,
+              });
+            }
             return this;
+          }
+
+          /**
+           * Toast text with the update message on its own line. Home Assistant 2026.12+ shows `supportingText`
+           * on a new line below the message; older versions ignore it, so the message is appended instead.
+           * @param {string} title First line of the notification
+           * @returns {{message: string, supportingText?: string}} Toast text parameters
+           */
+          __toastText(title) {
+            if (!this.updateMessage) return { message: title };
+
+            const [year, month] = String(this.hass?.config?.version ?? '').split('.').map(Number);
+            return year > 2026 || (year === 2026 && month >= 12)
+              ? { message: title, supportingText: this.updateMessage }
+              : { message: `${title}: ${this.updateMessage}` };
           }
 
           /**

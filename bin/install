@@ -5,13 +5,17 @@ set -e
 readonly CBC_REPOSITORY_URL="${CBC_REPOSITORY_URL:-https://github.com/wfurphy/creative-button-card-templates.git}"
 readonly CBC_INSTALL_DIRECTORY="creative-button-card-templates"
 
-# Set terminal colors
-tput sgr0; # reset colors
-c_b=$(tput bold);
-c_=$(tput sgr0); # reset
-c_r=$(tput setaf 124); # red
-c_v=$(tput setaf 37); # cyan
-c_y=$(tput setaf 136); # yellow
+# Set terminal colours only when writing to a terminal that supports them. `tput` fails for
+# unknown or dumb terminals, which would abort the installer under `set -e`, and colour codes
+# would corrupt output that is piped or redirected to a file.
+c_b='' c_='' c_r='' c_v='' c_y=''
+if [[ -t 1 ]] && c_=$(tput sgr0 2>/dev/null); then
+  printf '%s' "$c_" # reset colours
+  c_b=$(tput bold)
+  c_r=$(tput setaf 124) # red
+  c_v=$(tput setaf 37) # cyan
+  c_y=$(tput setaf 136) # yellow
+fi
 
 # Print an informational message with a success icon or supplied contextual icon.
 info() {

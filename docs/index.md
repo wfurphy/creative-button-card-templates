@@ -27,6 +27,15 @@ I made this repo for my friends who were asking me the above question. If you're
 - Shared addons for actions, dynamic icons, sizing, transparency, and helper functions.
 - YAML-first docs with examples you can paste into your dashboard config.
 
+## New In v0.3.3
+
+- Fixed compatibility with Button-Card 7.1 ([#23](https://github.com/wfurphy/creative-button-card-templates/issues/23)).
+- Fixed potential CSS conflicts with card-mod ([#24](https://github.com/wfurphy/creative-button-card-templates/pull/24)).
+- Fixed the installer for non-interactive terminals and removed colour codes from redirected output.
+- The update check can now show a short message about a new release in the console and update notification.
+
+Follow the [Updating](updating.md) instructions. No dashboard config changes are needed.
+
 ## New In v0.3.0+
 
 - Compatible with Button-Card 7.

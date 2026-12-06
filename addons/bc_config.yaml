@@ -1,10 +1,7 @@
+# :: @Changes v0.3.3::> Read the resolved config from the card's `_config` property. Button-Card 7.1 stores
+#                       `undefined` reactive properties against Symbol keys, which broke the Symbol lookup (#23)
 bc_config:
   variables:
-    __config: >
-      [[[
-        const symbols = Object.getOwnPropertySymbols(this);
-        const sym = symbols.filter(s => this[s].type && this[s].type == 'custom:button-card')?.[0];
-        return this[sym];
-      ]]]
+    __config: "[[[ return this._config ]]]"
 
 ### /END

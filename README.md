@@ -13,6 +13,14 @@ _Examples above are shown in the default dark theme however they should work for
 
 I made this repo for my friends who were asking me the above question. If you're someone else who's managed to stumble across them then hello and you're welcome to use them.
 
+## v0.3.3
+
+- Fixed compatibility with Button-Card 7.1 ([#23](https://github.com/wfurphy/creative-button-card-templates/issues/23)).
+- Fixed potential CSS conflicts with card-mod ([#24](https://github.com/wfurphy/creative-button-card-templates/pull/24)).
+- Fixed the installer for non-interactive terminals and removed colour codes from redirected output.
+
+Follow the [Updating](https://wfurphy.github.io/creative-button-card-templates/updating) instructions. No dashboard config changes are needed.
+
 ## v0.3.0+
 
 It's been a long time coming! I'll _try_ to make the updates more frequent, plenty in this release to keep you busy though...

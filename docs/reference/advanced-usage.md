@@ -8,7 +8,19 @@ Shared client-side helper that powers effect/theme dropdowns, select option call
 
 ## Button-Card Config (`bc_config`)
 
-Exposes the resolved button-card config object to templates as variabe `__config`, this gives you access to perform advanced actions in your Javascript based on items other than the variables. If you're not sure what it's for, best to leave it alone!
+`bc_config` exposes the resolved Button-Card config to your templates as `variables.__config`. It works with Button-Card 7.0 and 7.1+. If you're not sure what it's for, best to leave it alone!
+
+For example, you can use the configured card name as a label and fall back to the entity's friendly name:
+
+```yaml
+my_template:
+  template:
+    - bc_config
+  show_label: true
+  label: "[[[ return variables.__config?.name ?? entity?.attributes?.friendly_name ]]]"
+```
+
+> 🙋‍♂️ In your own templates, use `variables.__config` rather than reading Button-Card internals from `this`. In v0.3.2 and earlier, `bc_config` searched `Object.getOwnPropertySymbols(this)`, which broke with Button-Card 7.1 ([#23](https://github.com/wfurphy/creative-button-card-templates/issues/23)). If you copied that snippet, add `bc_config` to your template's `template:` list and replace the snippet with `variables.__config`.
 
 ## Debug
 
