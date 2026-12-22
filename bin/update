@@ -4,10 +4,10 @@ set -e
 
 readonly CBC_INSTALL_SCRIPT_URL="https://raw.githubusercontent.com/wfurphy/creative-button-card-templates/refs/heads/master/bin/install"
 
-# Load the shared colours and helpers (info, warn, error, error_exit, require_git,
-# sorted_version_tags, latest_release_tag, checkout_release, exclude_development_files) from
-# bin/install. A piped update (curl | bash) has no local copy alongside it, so the installer
-# is downloaded instead. Sourcing never runs the installer itself.
+# Load the shared colours and helpers (info, warn, error, error_exit, confirm, offer_exports,
+# require_git, sorted_version_tags, latest_release_tag, checkout_release,
+# exclude_development_files) from bin/install. A piped update (curl | bash) has no local copy
+# alongside it, so the installer is downloaded instead. Sourcing never runs the installer.
 if [[ -n "${BASH_SOURCE[0]}" ]]; then
   cbc_piped=''
   source "$(dirname "${BASH_SOURCE[0]}")/install"
@@ -192,21 +192,6 @@ merge_cbc_settings() {
   info "New repository settings were added to cbc_settings.yaml. Your existing settings were preserved."
 }
 
-# Ask a yes/no question and return success only when the answer is y. A piped update reads
-# the answer from the terminal because its stdin is the script. No answer counts as no.
-# @param $1 Question to show as a warning.
-confirm() {
-  local response=''
-
-  warn "$1 (y/n)" "❓"
-  if [[ -n "$cbc_piped" ]]; then
-    { read -r response < /dev/tty; } 2>/dev/null || true
-  else
-    read -r response || true
-  fi
-  [[ "$response" == "y" ]]
-}
-
 # Reapply the untracked files stashed before the update, if there were any.
 restore_untracked_files() {
   if [[ "$stash_after" != "$stash_before" ]] && ! git stash pop -q 'stash@{0}'; then
@@ -294,14 +279,26 @@ main() {
       error_exit "Failed to fetch the latest release. Please check your internet connection and try again."
     release_tag=$(latest_release_tag "$option") || error_exit "No Creative Button-Card Templates release was found to update to."
 
-    # Ask before going back to an older version, eg. from v0.4.0-beta.1 to v0.3.4.
+    # Ask before going back to an older version: a newer tag (eg. from v0.4.0-beta.1 to
+    # v0.3.4) or unreleased commits made after the release (eg. on master).
     current_tag=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+    local newer_install=''
+    local pre_release_hint=''
     if [[ -n "$current_tag" && "$current_tag" != "$release_tag" &&
       "$(sorted_version_tags "$current_tag" "$release_tag" | head -n 1)" == "$current_tag" ]]; then
-      if ! confirm "You are on $current_tag, which is newer than $release_tag. Continuing will switch back to the older $release_tag. To update to the newest pre-release instead, answer n and run bin/update --pre-release. Continue?"; then
-        info "Update cancelled. You are still on $current_tag."
+      newer_install="You are on $current_tag, which is newer than $release_tag."
+    elif [[ "$(git rev-parse HEAD)" != "$(git rev-parse "$release_tag^{commit}")" ]] &&
+      git merge-base --is-ancestor "$release_tag" HEAD; then
+      newer_install="You are on unreleased changes made after $release_tag."
+    fi
+    if [[ -z "$option" ]]; then
+      pre_release_hint=' To update to the newest pre-release instead, answer n and run bin/update --pre-release.'
+    fi
+    if [[ -n "$newer_install" ]]; then
+      confirm "$newer_install Continuing will switch back to the older $release_tag.$pre_release_hint Continue?" || {
+        info "Update cancelled. Nothing was changed."
         exit 0
-      fi
+      }
     fi
   fi
 
@@ -335,14 +332,7 @@ main() {
 
   info "Update complete!${release_tag:+ You are now on release $release_tag.}" "✅"
 
-  # Refresh the public copy too when the templates are loaded from /config/www.
-  if confirm "Would you also like to update cbc.yml? This is the file you can copy and paste in your Home Assistant dashboard configuration (and /config/www/cbc.yml if you load the templates from there)."; then
-    if [[ -f ../www/cbc.yml ]]; then
-      bin/export --www
-    else
-      bin/export
-    fi
-  fi
+  offer_exports
 }
 
 # Run main from a single line so the update finishes even when git replaces this file.

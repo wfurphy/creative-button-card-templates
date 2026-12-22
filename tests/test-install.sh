@@ -30,6 +30,9 @@ cp "$already_configured/ui-lovelace.yaml" "$already_configured/expected.yaml"
 run_installer "$already_configured" "$source_repository" > "$already_configured/output.log"
 assert_files_equal "$already_configured/expected.yaml" "$already_configured/ui-lovelace.yaml"
 grep -q '^[^|]*|::CBC::> Creative Button-Card Templates is already configured.*No changes were made' "$already_configured/output.log"
+# Declining (or not answering) the export questions exports nothing.
+test ! -e "$already_configured/www"
+test ! -e "$already_configured/creative-button-card-templates/cbc.yml"
 
 existing_templates="$temporary_root/existing-templates"
 mkdir -p "$existing_templates"
@@ -40,14 +43,17 @@ button_card_templates:
 views: []
 EOF
 cp "$existing_templates/ui-lovelace.yaml" "$existing_templates/expected.yaml"
-run_installer "$existing_templates" "$source_repository" > "$existing_templates/output.log"
+run_installer "$existing_templates" "$source_repository" n y > "$existing_templates/output.log"
 assert_files_equal "$existing_templates/expected.yaml" "$existing_templates/ui-lovelace.yaml"
 grep -q '^[^|]*|::CBC::> button_card_templates.*does not include Creative Button-Card Templates.*No changes were made' "$existing_templates/output.log"
+# Declining to publish, then accepting copy and paste, exports only cbc.yml.
+test -f "$existing_templates/creative-button-card-templates/cbc.yml"
+test ! -e "$existing_templates/www"
 
 new_configuration="$temporary_root/new-configuration"
 mkdir -p "$new_configuration"
 printf 'views: []\n' > "$new_configuration/ui-lovelace.yaml"
-run_installer "$new_configuration" "$source_repository" > "$new_configuration/output.log"
+run_installer "$new_configuration" "$source_repository" y > "$new_configuration/output.log"
 installed="$new_configuration/creative-button-card-templates"
 test "$(grep -c '^button_card_templates:' "$new_configuration/ui-lovelace.yaml")" -eq 1
 grep -q '^views: \[\]$' "$new_configuration/ui-lovelace.yaml"
@@ -60,6 +66,9 @@ test ! -e "$installed/prerelease.yaml"
 test ! -e "$installed/unreleased.yaml"
 assert_files_equal "$repository_root/custom/cbc_settings.sample" "$installed/custom/cbc_settings.yaml"
 assert_release_files_only "$installed"
+# Accepting the publish question writes the public copy to the config directory's www.
+test -f "$new_configuration/www/cbc.yml"
+test -f "$installed/cbc.yml"
 
 no_release="$temporary_root/no-release"
 mkdir -p "$no_release"

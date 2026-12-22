@@ -60,13 +60,15 @@ commit_of() {
   git -C "$1" rev-parse "$2^{commit}"
 }
 
-# Run bin/install from the working tree in a directory, cloning a source repository.
+# Run bin/install from the working tree in a directory, cloning a source repository and
+# answering each prompt from the remaining arguments (no answers counts as no).
 # @param $1 Directory to install into (the Home Assistant config directory).
 # @param $2 Source repository URL or path.
+# @param ... Prompt answers (eg. y).
 run_installer() {
   (
     cd "$1"
-    CBC_REPOSITORY_URL="$2" bash "$repository_root/bin/install"
+    printf '%s\n' "${@:3}" | CBC_REPOSITORY_URL="$2" bash "$repository_root/bin/install"
   )
 }
 

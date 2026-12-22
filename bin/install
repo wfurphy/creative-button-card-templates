@@ -38,6 +38,42 @@ error_exit() {
   exit 1
 }
 
+# A piped install (curl | bash) reads answers from the terminal, because its stdin is the
+# script itself. bin/update sets cbc_piped itself before sourcing this file.
+if [[ -z "${BASH_SOURCE[0]}" ]]; then
+  cbc_piped=1
+fi
+
+# Ask a yes/no question and return success only when the answer is y. No answer (eg. no
+# terminal) counts as no.
+# @param $1 Question to show as a warning.
+confirm() {
+  local response=''
+
+  warn "$1 (y/n)" "❓"
+  if [[ -n "${cbc_piped:-}" ]]; then
+    { read -r response < /dev/tty; } 2>/dev/null || true
+  else
+    read -r response || true
+  fi
+  [[ "$response" == "y" ]]
+}
+
+# Offer to export the templates for Storage (UI) mode dashboards: first the public
+# /config/www/cbc.yml loaded with button_card_templates_url, then cbc.yml to copy and paste.
+# Templates already published to /config/www are refreshed without asking. Run from the
+# install directory.
+offer_exports() {
+  if [[ -f ../www/cbc.yml ]]; then
+    info "Refreshing the templates you published to /config/www/cbc.yml..."
+    bin/export --www
+  elif confirm "Storage (UI) mode: would you like to publish the templates to /config/www/cbc.yml so your dashboards can load them with button_card_templates_url: /local/cbc.yml? WARNING: files in /config/www are PUBLIC. Anyone who can reach your Home Assistant can read them without logging in. If your templates contain anything sensitive (eg. names, addresses, codes or tokens), answer n and copy and paste cbc.yml instead. Publish?"; then
+    bin/export --www
+  elif confirm "Storage (UI) mode: would you like to export cbc.yml to copy and paste into your dashboards?"; then
+    bin/export
+  fi
+}
+
 # Terminate with an error unless git is installed.
 # @param $1 Name of the calling script (eg. install, update).
 require_git() {
@@ -153,12 +189,13 @@ main() {
     configure_dashboard ../ui-lovelace.yaml
   else
     echo ""
-    warn "ui-lovelace.yaml not found, so no dashboard was changed. If you use Storage (UI) mode dashboards, see the Getting Started docs to load the templates with bin/export."
+    warn "ui-lovelace.yaml not found, so no dashboard was changed. If you use Storage (UI) mode dashboards, use the export options below."
   fi
 
   info "To use CBCT in your other dashboards just add the following to the top of any
           YAML file(s) where dashboard properties (eg. title, views) are defined:"
   printf '\n%s\n\n' "$CBC_INIT"
+  offer_exports
   info "Installation complete! Please edit custom/cbc_settings.yaml to configure." "✅"
   echo ""
 }
