@@ -172,6 +172,20 @@ for option in --beta --unknown; do
 done
 test "$(commit_of "$installed" HEAD)" = "$(commit_of "$source_repository" v0.11.0)"
 
+# Unreleased commits after the latest release (eg. master after a merge, before tagging)
+# aren't replaced by the older release without asking, with or without --pre-release.
+touch "$source_repository/merged.yaml"
+commit_all "$source_repository" 'Merged, not yet released'
+git -C "$installed" fetch -q origin
+git -C "$installed" checkout -q -B master origin/master
+unreleased="$(commit_of "$installed" HEAD)"
+for option in '' --pre-release; do
+  run_update_with "$option" n > "$temporary_root/unreleased-declined.log"
+  test "$(commit_of "$installed" HEAD)" = "$unreleased"
+done
+run_update y n > "$temporary_root/unreleased-accepted.log"
+test "$(commit_of "$installed" HEAD)" = "$(commit_of "$source_repository" v0.11.0)"
+
 rm "$installed/my_template.yaml"
 assert_release_files_only "$installed"
 

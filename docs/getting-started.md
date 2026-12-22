@@ -75,15 +75,15 @@ If you're using storage mode (or editing your dashboards using the UI), there ar
 This option needs Button-Card 7.1.0 or later.
 
 1. Open a terminal on your Home Assistant host and navigate to your config directory, in Home Assistant OS this is usually `/config`.
-2. Install Creative Button-Card Templates and publish the templates to `/config/www/cbc.yml`. The installer will warn that `ui-lovelace.yaml` wasn't found, that's expected in Storage (UI) mode.
+2. Run the installer. When it asks whether to publish the templates to `/config/www/cbc.yml`, read the warning and answer `y`. It will also warn that `ui-lovelace.yaml` wasn't found, that's expected in Storage (UI) mode.
 
     ```sh
-    curl -fsSL https://raw.githubusercontent.com/wfurphy/creative-button-card-templates/refs/heads/master/bin/install | bash && \
-    cd creative-button-card-templates && \
-    bin/export --www
+    curl -fsSL https://raw.githubusercontent.com/wfurphy/creative-button-card-templates/refs/heads/master/bin/install | bash
     ```
 
-3. If `bin/export` says it created the `www` folder, restart Home Assistant. It only serves `/local/` when the folder exists at startup.
+    _Already installed? Run `bin/export --www` from the `creative-button-card-templates` directory instead._
+
+3. If the installer says it created the `www` folder, restart Home Assistant. It only serves `/local/` when the folder exists at startup.
 4. Open a browser and navigate to your Home Assistant dashboard.
 5. Click the three dots in the top right corner and choose `Edit Dashboard`.
 6. Click three dots again and choose `Raw Configuration Editor`.
@@ -102,13 +102,13 @@ Whenever you change your custom templates or `custom/cbc_settings.yaml`, run `bi
 1. A. If you have no custom templates, B if you do!
   - A. Open the [`cbc.yml` file from the latest release](https://github.com/wfurphy/creative-button-card-templates/releases/latest/download/cbc.yml) and copy the contents.
   - OR
-  - B. Open a terminal on your Home Assistant host, navigate to your config directory (usually `/config`) and install Creative Button-Card Templates, then run `bin/export` to create `cbc.yml`. (If you plan to create custom templates then this is the way for you!):
+  - B. Open a terminal on your Home Assistant host, navigate to your config directory (usually `/config`) and run the installer. Answer `n` when it asks whether to publish the templates to `/config/www`, then `y` to export `cbc.yml`. (If you plan to create custom templates then this is the way for you!):
 
     ```sh
-    curl -fsSL https://raw.githubusercontent.com/wfurphy/creative-button-card-templates/refs/heads/master/bin/install | bash && \
-    cd creative-button-card-templates && \
-    bin/export
+    curl -fsSL https://raw.githubusercontent.com/wfurphy/creative-button-card-templates/refs/heads/master/bin/install | bash
     ```
+
+    _Already installed? Run `bin/export` from the `creative-button-card-templates` directory instead._
 
   > 🙋‍♂️ _There are some advanced options like excluding custom templates, use `bin/export --help` to see them._
 
