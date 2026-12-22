@@ -15,7 +15,7 @@ I made this repo for my friends who were asking me the above question. If you're
 
 ## Quick Links
 
-[:material-download: Install](getting-started.md#installation){ .md-button .md-button--primary }
+[:material-download: Install](getting-started.md){ .md-button .md-button--primary }
 [:material-view-dashboard: Browse Templates](templates.md){ .md-button }
 [:material-puzzle: Addons](reference/addons.md){ .md-button }
 [:material-image-multiple: Examples](examples.md){ .md-button }

@@ -25,7 +25,7 @@ If you are using your lovelace dashboards in [yaml mode](https://www.home-assist
 #### Automated Installation
 
 1. Open a terminal on your Home Assistant host and navigate to the config directory where you keep your `ui-lovelace.yaml`, in Home Assistant OS this is usually `/config`.
-2. Run the following command to clone this repository and install Creative Button-Card Templates:
+2. Run the following command to install the latest release of Creative Button-Card Templates. The installer leaves out files that are only used to develop the templates (`docs`, `tests` and dot folders such as `.github`):
 
      ```sh
      curl -fsSL https://raw.githubusercontent.com/wfurphy/creative-button-card-templates/refs/heads/master/bin/install | bash

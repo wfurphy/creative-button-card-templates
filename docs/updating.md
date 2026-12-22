@@ -31,6 +31,12 @@ v0.3.3 fixes cards broken by Button-Card 7.1 ([#23](https://github.com/wfurphy/c
 bin/update
 ```
 
+`bin/update` (and the v0.2.x command above):
+
+- Updates to the latest release. Unreleased changes and pre-releases are never installed. To follow a development branch instead, check it out and run `bin/update --beta`.
+- Leaves out files that are only used to develop the templates (`docs`, `tests` and dot folders such as `.github`).
+- Adds any new settings, with their comments, to your `custom/cbc_settings.yaml`. Your existing settings and values aren't changed.
+
 
 ## Storage (UI) Mode
 
