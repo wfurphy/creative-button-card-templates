@@ -4,7 +4,7 @@
 
 > :warning: DO NOT MAKE CHANGES TO THE ORIGINAL TEMPLATES. There's no support for that, your changes will be lost if you update and everyone will be unhappy campers. There's a better way...
 
-If you wish to change or expand on one of the templates you can create a new file under `custom/yourcardname.yaml` and it will be picked up and loaded with the rest or in Storage mode (UI) it will be exported with `bin/export` into `cbc.yml` ready to COPY-PASTE with the rest. Obviously, replace _yourcardname_ with your card name and make it unique. __It cannot be the same as an existing template name, that WILL end in tears!__ :sob:
+If you wish to change or expand on one of the templates you can create a new file under `custom/yourcardname.yaml` and it will be picked up and loaded with the rest or in Storage mode (UI) it will be exported with `bin/export` into `cbc.yml` ready to COPY-PASTE with the rest. If your dashboards [load the templates from a URL](getting-started.md#option-1-load-the-templates-from-a-url), `bin/export --www` publishes them to `/config/www/cbc.yml` instead, which anyone who can reach your Home Assistant can read without logging in, so keep anything sensitive out of custom templates you publish. Obviously, replace _yourcardname_ with your card name and make it unique. __It cannot be the same as an existing template name, that WILL end in tears!__ :sob:
 
 Let's say I wanted to make a transparent light card which always has the brightness strip showing with certain settings so I don't have to put them in each time. I could make the following `custom/showy_light.yaml`:
 
