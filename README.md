@@ -15,6 +15,20 @@ _Examples above are shown in the default dark theme however they should work for
 
 I made this repo for my friends who were asking me the above question. If you're someone else who's managed to stumble across them then hello and you're welcome to use them.
 
+## Docs
+
+The docs have grown up a little and now live in a GitHub Pages site so they're easier to browse, search and keep tidy. You can find them here:
+
+[Documentation](https://wfurphy.github.io/creative-button-card-templates/)
+
+## v0.3.4
+
+- Storage (UI) mode dashboards can now [load the templates from a URL](https://wfurphy.github.io/creative-button-card-templates/getting-started/#option-1-load-the-templates-from-a-url) with `bin/export --www` (Button-Card 7.1.0+). This makes the templates publicly readable, so read the warning first and use copy and paste if they contain anything sensitive.
+- The installer and `bin/update` only install releases (not unreleased changes) and leave out the docs, tests and other development files.
+- `bin/update` adds new settings (with their comments) to your `cbc_settings.yaml` without changing your values.
+
+Follow the [Updating](https://wfurphy.github.io/creative-button-card-templates/updating/#updating-to-v034) instructions. If you're updating from v0.3.3 or earlier, run `bin/update` twice.
+
 ## v0.3.3
 
 - Fixed compatibility with Button-Card 7.1 ([#23](https://github.com/wfurphy/creative-button-card-templates/issues/23)).
@@ -38,12 +52,6 @@ It's been a long time coming! I'll _try_ to make the updates more frequent, plen
 If you're updating from a previous version, check out the [Updating](https://wfurphy.github.io/creative-button-card-templates/updating) section in [the new Documentation](https://wfurphy.github.io/creative-button-card-templates) for instructions.
 
 > 🙋‍♂️ If you're updating then make sure to keep an eye out for the breaking changes which are highlighted throughout the docs like this: 🧨 _Breaking Change:_
-
-## Docs
-
-The docs have grown up a little and now live in a GitHub Pages site so they're easier to browse, search and keep tidy. You can find them here:
-
-[Documentation](https://wfurphy.github.io/creative-button-card-templates/)
 
 ## Thanks
 

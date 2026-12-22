@@ -1,5 +1,12 @@
 # Updating
 
+## Updating to v0.3.4
+
+v0.3.4 changes how Creative Button-Card Templates is installed and updated ([#27](https://github.com/wfurphy/creative-button-card-templates/issues/27)). No changes to your dashboard's card settings are needed.
+
+- `bin/update` now updates to the latest release and adds any new settings to your `custom/cbc_settings.yaml`. If you're updating from v0.3.3 or earlier, run `bin/update` **twice**: the first run still uses your old update script, and the second switches to the release, leaves out the development files and adds the new settings.
+- In Storage (UI) mode you can now [load the templates from a URL](getting-started.md#option-1-load-the-templates-from-a-url) instead of copying and pasting them. Read the warning there first: the templates become publicly readable.
+
 ## Updating to v0.3.3
 
 v0.3.3 fixes cards broken by Button-Card 7.1 ([#23](https://github.com/wfurphy/creative-button-card-templates/issues/23)). No changes to your dashboard's card settings are needed. Follow the YAML or Storage (UI) mode steps below. In Storage (UI) mode, you must copy the new `cbc.yml` into your dashboard to get the fix.

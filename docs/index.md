@@ -27,6 +27,14 @@ I made this repo for my friends who were asking me the above question. If you're
 - Shared addons for actions, dynamic icons, sizing, transparency, and helper functions.
 - YAML-first docs with examples you can paste into your dashboard config.
 
+## New In v0.3.4
+
+- Storage (UI) mode dashboards can [load the templates from a URL](getting-started.md#option-1-load-the-templates-from-a-url) with `bin/export --www` (Button-Card 7.1.0+). This publishes the templates, so read the warning first.
+- The installer and `bin/update` only install releases and leave out the docs, tests and other development files.
+- `bin/update` adds new settings (with their comments) to your `cbc_settings.yaml` without changing your values.
+
+Follow the [Updating](updating.md#updating-to-v034) instructions. If you're updating from v0.3.3 or earlier, run `bin/update` twice.
+
 ## New In v0.3.3
 
 - Fixed compatibility with Button-Card 7.1 ([#23](https://github.com/wfurphy/creative-button-card-templates/issues/23)).
