@@ -32,15 +32,37 @@ error() {
   echo -e "${c_r}${c_b}${2:-❌}|::CBC::> ${1}${c_}\n"
 }
 
-# Print an error message and terminate the installer.
+# Print an error message and terminate the script.
 error_exit() {
   error "$1"
   exit 1
 }
 
-if ! command -v git >/dev/null 2>&1; then
-  error_exit "This install script requires git. Please install git and try again."
-fi
+# Terminate with an error unless git is installed.
+# @param $1 Name of the calling script (eg. install, update).
+require_git() {
+  if ! command -v git >/dev/null 2>&1; then
+    error_exit "This $1 script requires git. Please install git and try again."
+  fi
+}
+
+# Print the newest stable release tag (eg. v0.3.3) in the current repository, skipping
+# pre-releases such as v0.3.0-beta.2. Returns non-zero when there are no release tags.
+latest_release_tag() {
+  git tag --list 'v*' --sort=-v:refname | grep -Em1 '^v[0-9]+\.[0-9]+\.[0-9]+$'
+}
+
+# Check out a release tag without git's detached HEAD advice.
+# @param $1 Release tag to check out.
+checkout_release() {
+  git -c advice.detachedHead=false checkout -q "$1"
+}
+
+# Keep dotfiles and dot folders (eg. .github), docs and tests out of the working tree. Git
+# still tracks them, so updates and git status work as normal.
+exclude_development_files() {
+  printf '%s\n' '/*' '!.*' '!/docs/' '!/tests/' | git sparse-checkout set --no-cone --stdin
+}
 
 CBC_INIT=$(cat <<'EOF'
 ####| Creative Button-Card Templates |#################################################>
@@ -50,167 +72,6 @@ button_card_templates: !include_dir_merge_named creative-button-card-templates/
 
 EOF
 )
-
-# Merge settings added to the repository sample without changing existing user values.
-merge_cbc_settings() {
-  local sample_file="$1"
-  local settings_file="$2"
-  local awk_status
-  local merged_file
-
-  merged_file=$(mktemp "${settings_file}.tmp.XXXXXX")
-  cp -p "$settings_file" "$merged_file"
-
-  if awk '
-    function indentation(line, spaces) {
-      match(line, /^[ ]*/)
-      spaces = substr(line, RSTART, RLENGTH)
-      return length(spaces)
-    }
-
-    function mapping_key(line, content, separator) {
-      content = line
-      sub(/^[ ]*/, "", content)
-      if (content !~ /^[_[:alnum:]-]+[ ]*:/) {
-        return ""
-      }
-
-      separator = index(content, ":")
-      content = substr(content, 1, separator - 1)
-      sub(/[ ]*$/, "", content)
-      return content
-    }
-
-    function close_sample_stack(indent) {
-      while (sample_depth > 0 && sample_stack_indent[sample_depth] >= indent) {
-        sample_depth--
-      }
-    }
-
-    function close_user_stack(indent) {
-      while (user_depth > 0 && user_stack_indent[user_depth] >= indent) {
-        add_missing_children(user_stack_path[user_depth], user_stack_indent[user_depth])
-        user_depth--
-      }
-    }
-
-    function add_missing_children(parent_path, parent_indent, path_index, child_path, offset, line_index) {
-      for (path_index = 1; path_index <= sample_path_count; path_index++) {
-        child_path = sample_path_order[path_index]
-        if (sample_parent[child_path] != parent_path || user_path_exists[child_path]) {
-          continue
-        }
-
-        offset = parent_path == "" ? 0 : parent_indent - sample_indent[parent_path]
-        for (line_index = sample_start[child_path]; line_index <= sample_line_count; line_index++) {
-          if (line_index > sample_start[child_path] && sample_is_key[line_index] && sample_line_indent[line_index] <= sample_indent[child_path]) {
-            break
-          }
-
-          if (offset > 0 && sample_lines[line_index] != "") {
-            printf "%*s%s\n", offset, "", sample_lines[line_index]
-          } else {
-            print sample_lines[line_index]
-          }
-        }
-      }
-    }
-
-    NR == FNR {
-      sample_line_count++
-      sample_lines[sample_line_count] = $0
-      key = mapping_key($0)
-      if (key == "") {
-        next
-      }
-
-      indent = indentation($0)
-      close_sample_stack(indent)
-      parent_path = sample_depth == 0 ? "" : sample_stack_path[sample_depth]
-      path = parent_path == "" ? key : parent_path SUBSEP key
-      sample_path_count++
-      sample_path_order[sample_path_count] = path
-      sample_parent[path] = parent_path
-      sample_indent[path] = indent
-      sample_start[path] = sample_line_count
-      sample_is_key[sample_line_count] = 1
-      sample_line_indent[sample_line_count] = indent
-      sample_depth++
-      sample_stack_path[sample_depth] = path
-      sample_stack_indent[sample_depth] = indent
-      next
-    }
-
-    {
-      user_line_count++
-      user_lines[user_line_count] = $0
-      key = mapping_key($0)
-      if (key == "") {
-        next
-      }
-
-      indent = indentation($0)
-      while (scan_depth > 0 && scan_stack_indent[scan_depth] >= indent) {
-        scan_depth--
-      }
-      parent_path = scan_depth == 0 ? "" : scan_stack_path[scan_depth]
-      path = parent_path == "" ? key : parent_path SUBSEP key
-      user_path_exists[path] = 1
-      scan_depth++
-      scan_stack_path[scan_depth] = path
-      scan_stack_indent[scan_depth] = indent
-    }
-
-    END {
-      missing_settings = 0
-      for (path_index = 1; path_index <= sample_path_count; path_index++) {
-        if (!user_path_exists[sample_path_order[path_index]]) {
-          missing_settings = 1
-          break
-        }
-      }
-      if (!missing_settings) {
-        exit 3
-      }
-
-      for (line_number = 1; line_number <= user_line_count; line_number++) {
-        key = mapping_key(user_lines[line_number])
-        if (key != "") {
-          indent = indentation(user_lines[line_number])
-          close_user_stack(indent)
-          parent_path = user_depth == 0 ? "" : user_stack_path[user_depth]
-          path = parent_path == "" ? key : parent_path SUBSEP key
-          user_depth++
-          user_stack_path[user_depth] = path
-          user_stack_indent[user_depth] = indent
-        }
-        print user_lines[line_number]
-      }
-
-      close_user_stack(-1)
-      add_missing_children("", -1)
-    }
-  ' "$sample_file" "$settings_file" > "$merged_file"; then
-    awk_status=0
-  else
-    awk_status=$?
-  fi
-
-  if [[ "$awk_status" -eq 3 ]]; then
-    rm -f "$merged_file"
-    info "Your cbc_settings.yaml already includes all settings from the repository."
-    return
-  fi
-
-  if [[ "$awk_status" -ne 0 ]]; then
-    rm -f "$merged_file"
-    error "Failed to compare cbc_settings.yaml with the repository sample."
-    return 1
-  fi
-
-  mv "$merged_file" "$settings_file"
-  info "New repository settings were added to cbc_settings.yaml. Your existing settings were preserved."
-}
 
 # Return success when the dashboard already includes the CBC template directory.
 has_cbc_include() {
@@ -251,33 +112,46 @@ configure_dashboard() {
   fi
 }
 
-info "Installing Creative Button-Card Templates..."
-echo ""
-git clone "$CBC_REPOSITORY_URL" || {
-  echo ""
-  error_exit "Failed to clone repository."
-}
-cd "$CBC_INSTALL_DIRECTORY"
+# Clone the latest release and configure ui-lovelace.yaml when it exists.
+main() {
+  local release_tag
 
-if [[ -f "custom/cbc_settings.yaml" ]]; then
-  merge_cbc_settings "custom/cbc_settings.sample" "custom/cbc_settings.yaml"
-else
+  require_git install
+
+  info "Installing Creative Button-Card Templates..."
+  echo ""
+  git clone --no-checkout "$CBC_REPOSITORY_URL" "$CBC_INSTALL_DIRECTORY" || {
+    echo ""
+    error_exit "Failed to clone repository."
+  }
+  cd "$CBC_INSTALL_DIRECTORY"
+
+  release_tag=$(latest_release_tag) || error_exit "No Creative Button-Card Templates release was found to install."
+  exclude_development_files || error_exit "Failed to exclude development files from the install."
+  checkout_release "$release_tag" || error_exit "Failed to check out release $release_tag."
+
   cp -f custom/cbc_settings.sample custom/cbc_settings.yaml
   info "A new cbc_settings.yaml file has been created from the sample. Please review and adjust settings as needed."
-fi
-echo ""
-info "Creative Button-Card Templates installed." "✅"
-echo ""
-
-if [[ -f ../ui-lovelace.yaml ]]; then
-  configure_dashboard ../ui-lovelace.yaml
-else
   echo ""
-  warn "WARNING: ui-lovelace.yaml not found."
-fi
+  info "Creative Button-Card Templates $release_tag installed." "✅"
+  echo ""
 
-info "To use CBCT in your other dashboards just add the following to the top of any
+  if [[ -f ../ui-lovelace.yaml ]]; then
+    configure_dashboard ../ui-lovelace.yaml
+  else
+    echo ""
+    warn "WARNING: ui-lovelace.yaml not found."
+  fi
+
+  info "To use CBCT in your other dashboards just add the following to the top of any
           YAML file(s) where dashboard properties (eg. title, views) are defined:"
-printf '\n%s\n\n' "$CBC_INIT"
-info "Installation complete! Please edit custom/cbc_settings.yaml to configure." "✅"
-echo ""
+  printf '\n%s\n\n' "$CBC_INIT"
+  info "Installation complete! Please edit custom/cbc_settings.yaml to configure." "✅"
+  echo ""
+}
+
+# Run the installer unless this file is sourced for its helpers (eg. by bin/update). Calling
+# main last also means a piped install (curl | bash) only runs once it is fully downloaded.
+if ! (return 0 2>/dev/null); then
+  main "$@"
+fi

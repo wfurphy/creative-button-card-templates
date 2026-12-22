@@ -2,81 +2,299 @@
 
 set -e
 
-workDir="$(pwd)"
+readonly CBC_INSTALL_SCRIPT_URL="https://raw.githubusercontent.com/wfurphy/creative-button-card-templates/refs/heads/master/bin/install"
 
-if [[ "$(basename "$workDir")" == "bin" ]]; then
-  cd ..
-  workDir="$(pwd)"
-fi
-
-if ! command -v git >/dev/null 2>&1; then
-  echo "::CBC::❌::> ERROR: This update script requires git. Please install git and try again."
-  exit 1
-fi
-
-if [ ! -f 'button_landscape.yaml' ]; then
-  echo "::CBC::❌::> ERROR: This command must be run in the directory containing the Creative Button-Card Templates!"
-  exit 1
-fi
-
-if [ ! -d '.git' ]; then
-  echo "::CBC::❌::> ERROR: No git repository found. Please run the install script first."
-  exit 1
-fi
-
-if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
-  echo "::CBC::⚠️::> WARNING: You have modified the core files! If you continue with the update, tracked changes will be discarded. New untracked files will be backed up and reapplied afterwards where possible. Continue? (y/n)"
-  read -r response
-  if [[ "$response" != "y" ]]; then
-    echo ":::CBC::❌::> Update cancelled. Please commit or stash your changes before updating."
-    exit 1
-  fi
-fi
-
-branch="$(git branch --show-current)"
-
-if [[ "$1" != '--beta' ]] && [[ "$branch" != "master" ]]; then
-  echo "::CBC::⚠️::> WARNING: You are not on the master branch! If you continue with the update, your changes might be lost. Continue? (y/n)"
-  read -r response
-  if [[ "$response" != "y" ]]; then
-    echo ":::CBC::❌::> Update cancelled. Please commit or stash your changes before updating."
-    exit 1
-  fi
-fi
-
-echo ":::CBC::✅::> Updating Creative Button-Card Templates..."
-git reset --hard
-
-stashBefore="$(git rev-parse -q --verify refs/stash || true)"
-git stash push -u -m "CBC update backup"
-stashAfter="$(git rev-parse -q --verify refs/stash || true)"
-
-if [ "$1" == '--beta' ]; then
-  echo ":::CBC::⚠️::> You are updating to a beta version from $branch branch. This may include breaking changes and is not recommended for production use."
+# Load the shared colours and helpers (info, warn, error, error_exit, require_git,
+# latest_release_tag, checkout_release, exclude_development_files) from bin/install. A piped
+# update (curl | bash) has no local copy alongside it, so the installer is downloaded
+# instead. Sourcing never runs the installer itself.
+if [[ -n "${BASH_SOURCE[0]}" ]]; then
+  cbc_piped=''
+  source "$(dirname "${BASH_SOURCE[0]}")/install"
 else
-  git checkout master
+  cbc_piped=1
+  cbc_install_script=$(mktemp)
+  if ! curl -fsSL "$CBC_INSTALL_SCRIPT_URL" -o "$cbc_install_script"; then
+    rm -f "$cbc_install_script"
+    echo "❌|::CBC::> Failed to download the update helpers. Please check your internet connection and try again."
+    exit 1
+  fi
+  source "$cbc_install_script"
+  rm -f "$cbc_install_script"
 fi
 
-git pull origin --force || {
-  echo ""
-  echo "::CBC::❌::> Failed to pull latest changes. Please check your internet connection and try again."
-  exit 1
+# Add settings from the repository sample that are missing from the user's settings file,
+# without changing existing values. Each new setting is copied with the comments above it
+# and placed after its previous sibling (or at the top of its parent) as in the sample.
+# @param $1 Sample settings file (custom/cbc_settings.sample).
+# @param $2 User settings file to update (custom/cbc_settings.yaml).
+# @return 0 when settings were added or none were missing, 1 when the files couldn't be compared.
+merge_cbc_settings() {
+  local sample_file="$1"
+  local settings_file="$2"
+  local awk_status
+  local merged_file
+
+  merged_file=$(mktemp "${settings_file}.tmp.XXXXXX")
+  cp -p "$settings_file" "$merged_file"
+
+  if awk '
+    # Return the number of leading spaces in a line.
+    function indentation(line) {
+      match(line, /^ */)
+      return RLENGTH
+    }
+
+    # Return the mapping key on a line, or "" when the line is not a mapping key.
+    function mapping_key(line, content) {
+      content = line
+      sub(/^ */, "", content)
+      if (content !~ /^[_[:alnum:]-]+ *:/) {
+        return ""
+      }
+      sub(/ *:.*$/, "", content)
+      return content
+    }
+
+    # Return success for lines that are neither blank nor comments.
+    function is_content(line) {
+      return line !~ /^ *(#.*)?$/
+    }
+
+    # Shift a line right (positive offset) or left (negative offset) by offset spaces.
+    function reindent(line, offset, padding) {
+      if (offset < 0) {
+        return substr(line, 1 - offset)
+      }
+      padding = ""
+      while (length(padding) < offset) {
+        padding = padding " "
+      }
+      return line == "" ? line : padding line
+    }
+
+    # Record one line of a file. Each key gets its path, indent and key line, plus the last
+    # content line of its block in block_end once the block closes.
+    function scan_line(file, line_number, line, key, indent, parent, path) {
+      lines[file, line_number] = line
+      line_count[file] = line_number
+      key = mapping_key(line)
+      if (key != "") {
+        indent = indentation(line)
+        while (depth > 0 && stack_indent[depth] >= indent) {
+          block_end[file, stack_path[depth]] = last_content
+          depth--
+        }
+        parent = depth == 0 ? "" : stack_path[depth]
+        path = parent == "" ? key : parent SUBSEP key
+        if (!((file, path) in key_line)) {
+          key_line[file, path] = line_number
+          key_indent[file, path] = indent
+          if (file == "sample") {
+            sample_order[++sample_count] = path
+            sample_parent[path] = parent
+          }
+        }
+        depth++
+        stack_path[depth] = path
+        stack_indent[depth] = indent
+      }
+      if (is_content(line)) {
+        last_content = line_number
+      }
+    }
+
+    # Close every block still open at the end of a file.
+    function finish_file(file) {
+      while (depth > 0) {
+        block_end[file, stack_path[depth]] = last_content
+        depth--
+      }
+      last_content = 0
+    }
+
+    {
+      file = NR == FNR ? "sample" : "user"
+      if (file != current_file && current_file != "") {
+        finish_file(current_file)
+      }
+      current_file = file
+      scan_line(file, FNR, $0)
+    }
+
+    END {
+      finish_file(current_file)
+
+      # Queue each missing setting whose parent exists after the user line it follows.
+      # Settings inside a missing parent are copied with that parent.
+      for (order = 1; order <= sample_count; order++) {
+        path = sample_order[order]
+        parent = sample_parent[path]
+        if (("user", path) in key_line) {
+          previous_sibling[parent] = path
+          continue
+        }
+        if (parent != "" && !(("user", parent) in key_line)) {
+          continue
+        }
+
+        if (parent in previous_sibling) {
+          anchor = block_end["user", previous_sibling[parent]]
+        } else {
+          anchor = parent == "" ? 0 : key_line["user", parent]
+        }
+        insert_paths[anchor, ++insert_count[anchor]] = path
+        missing_settings = 1
+      }
+      if (!missing_settings) {
+        exit 3
+      }
+
+      for (line_number = 0; line_number <= line_count["user"]; line_number++) {
+        if (line_number > 0) {
+          print lines["user", line_number]
+        }
+        for (insert = 1; insert <= insert_count[line_number]; insert++) {
+          path = insert_paths[line_number, insert]
+          parent = sample_parent[path]
+          offset = parent == "" ? 0 : key_indent["user", parent] - key_indent["sample", parent]
+
+          # Start at the comments and blank lines directly above the setting.
+          first_line = key_line["sample", path]
+          while (first_line > 1 && !is_content(lines["sample", first_line - 1])) {
+            first_line--
+          }
+          for (sample_line = first_line; sample_line <= block_end["sample", path]; sample_line++) {
+            print reindent(lines["sample", sample_line], offset)
+          }
+        }
+      }
+    }
+  ' "$sample_file" "$settings_file" > "$merged_file"; then
+    awk_status=0
+  else
+    awk_status=$?
+  fi
+
+  if [[ "$awk_status" -eq 3 ]]; then
+    rm -f "$merged_file"
+    info "Your cbc_settings.yaml already includes all settings from the repository."
+    return
+  fi
+
+  if [[ "$awk_status" -ne 0 ]]; then
+    rm -f "$merged_file"
+    error "Failed to compare cbc_settings.yaml with the repository sample."
+    return 1
+  fi
+
+  mv "$merged_file" "$settings_file"
+  info "New repository settings were added to cbc_settings.yaml. Your existing settings were preserved."
 }
-if [[ "$stashAfter" != "$stashBefore" ]]; then
-  git stash pop 'stash@{0}'
-fi
 
-if [[ -f "custom/cbc_settings.yaml" ]]; then
-  echo ":::CBC::⚠️::> Your existing cbc_settings.yaml file has been preserved. Please review it against the sample and make any necessary adjustments to new settings added in the update."
-else
-  cp -f custom/cbc_settings.sample custom/cbc_settings.yaml
-  echo ":::CBC::✅::> A new cbc_settings.yaml file has been created from the sample. Please review and adjust settings as needed."
-fi
+# Ask a yes/no question and return success only when the answer is y. A piped update reads
+# the answer from the terminal because its stdin is the script. No answer counts as no.
+# @param $1 Question to show as a warning.
+confirm() {
+  local response=''
 
-echo ":::CBC::✅::> Update complete!"
-echo ''
-echo ":::CBC::> Would you also like to update cbc.yml? This is the file you can copy and paste in your Home Assistant dashboard configuration. (y/n)"
-read -r response
-if [[ "$response" == "y" ]]; then
-  bin/export
-fi
+  warn "$1 (y/n)" "❓"
+  if [[ -n "$cbc_piped" ]]; then
+    { read -r response < /dev/tty; } 2>/dev/null || true
+  else
+    read -r response || true
+  fi
+  [[ "$response" == "y" ]]
+}
+
+# Reapply the untracked files stashed before the update, if there were any.
+restore_untracked_files() {
+  if [[ "$stash_after" != "$stash_before" ]] && ! git stash pop -q 'stash@{0}'; then
+    warn "Your untracked files couldn't be reapplied automatically. They're saved in git stash \"CBC update backup\" (see git stash list)."
+  fi
+}
+
+# Reapply stashed untracked files, then terminate with an error.
+# @param $1 Error message.
+update_failed() {
+  restore_untracked_files
+  error_exit "$1"
+}
+
+# Update to the latest release (or the current branch with --beta), then add any new
+# settings to custom/cbc_settings.yaml and optionally export cbc.yml.
+# @param $1 Optional --beta to update the checked out branch instead of the latest release.
+main() {
+  local branch
+  local release_tag
+
+  if [[ "$(basename "$(pwd)")" == "bin" ]]; then
+    cd ..
+  fi
+
+  require_git update
+
+  if [[ ! -f 'button_landscape.yaml' ]]; then
+    error_exit "This command must be run in the directory containing the Creative Button-Card Templates!"
+  fi
+
+  if [[ ! -d '.git' ]]; then
+    error_exit "No git repository found. Please run the install script first."
+  fi
+
+  if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
+    confirm "You have modified the core files! If you continue with the update, tracked changes will be discarded. New untracked files will be backed up and reapplied afterwards where possible. Continue?" ||
+      error_exit "Update cancelled. Please commit or stash your changes before updating."
+  fi
+
+  branch="$(git branch --show-current)"
+
+  if [[ "$1" == '--beta' ]]; then
+    [[ -n "$branch" ]] ||
+      error_exit "--beta updates the checked out branch. Please check out a branch first (eg. git checkout develop)."
+  else
+    if [[ -n "$branch" && "$branch" != "master" ]]; then
+      confirm "You are on the $branch branch! If you continue, the update will switch to the latest release and changes on this branch might be lost. Continue?" ||
+        error_exit "Update cancelled. Please commit or stash your changes before updating."
+    fi
+
+    git fetch -q --tags --force origin ||
+      error_exit "Failed to fetch the latest release. Please check your internet connection and try again."
+    release_tag=$(latest_release_tag) || error_exit "No Creative Button-Card Templates release was found to update to."
+  fi
+
+  info "Updating Creative Button-Card Templates..."
+  git reset -q --hard
+
+  stash_before="$(git rev-parse -q --verify refs/stash || true)"
+  git stash push -q -u -m "CBC update backup"
+  stash_after="$(git rev-parse -q --verify refs/stash || true)"
+
+  exclude_development_files || update_failed "Failed to exclude development files from the install."
+
+  if [[ "$1" == '--beta' ]]; then
+    warn "You are updating to a beta version from the $branch branch. This may include breaking changes and is not recommended for production use."
+    git pull origin --force ||
+      update_failed "Failed to pull latest changes. Please check your internet connection and try again."
+  else
+    checkout_release "$release_tag" || update_failed "Failed to check out release $release_tag."
+  fi
+  restore_untracked_files
+
+  if [[ -f "custom/cbc_settings.yaml" ]]; then
+    merge_cbc_settings "custom/cbc_settings.sample" "custom/cbc_settings.yaml" ||
+      warn "Please compare custom/cbc_settings.yaml with custom/cbc_settings.sample and add any new settings manually."
+  else
+    cp -f custom/cbc_settings.sample custom/cbc_settings.yaml
+    info "A new cbc_settings.yaml file has been created from the sample. Please review and adjust settings as needed."
+  fi
+
+  info "Update complete!${release_tag:+ You are now on release $release_tag.}" "✅"
+
+  if confirm "Would you also like to update cbc.yml? This is the file you can copy and paste in your Home Assistant dashboard configuration."; then
+    bin/export
+  fi
+}
+
+# Run main from a single line so the update finishes even when git replaces this file.
+main "$@"; exit
