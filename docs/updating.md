@@ -40,7 +40,10 @@ bin/update
 
 `bin/update` (and the v0.2.x command above):
 
-- Updates to the latest release. Unreleased changes and pre-releases are never installed. To follow a development branch instead, check it out and run `bin/update --beta`.
+- Updates to the latest release. Unreleased changes and pre-releases are skipped unless you ask for them:
+    - `bin/update --pre-release` updates to the newest release or pre-release (eg. `v0.4.0-beta.1`). Pre-releases may include breaking changes. Once a newer release is out, `bin/update --pre-release` moves you to it.
+    - `bin/update --beta` updates the branch you have checked out (eg. `develop`) to its latest commit.
+- Asks before going back to an older version. For example, a plain `bin/update` on `v0.4.0-beta.1` while the latest release is `v0.3.4` asks before switching you back to `v0.3.4`. Answer `n` to stay where you are.
 - Leaves out files that are only used to develop the templates (`docs`, `tests` and dot folders such as `.github`).
 - Adds any new settings, with their comments, to your `custom/cbc_settings.yaml`. Your existing settings and values aren't changed.
 

@@ -5,9 +5,9 @@ set -e
 readonly CBC_INSTALL_SCRIPT_URL="https://raw.githubusercontent.com/wfurphy/creative-button-card-templates/refs/heads/master/bin/install"
 
 # Load the shared colours and helpers (info, warn, error, error_exit, require_git,
-# latest_release_tag, checkout_release, exclude_development_files) from bin/install. A piped
-# update (curl | bash) has no local copy alongside it, so the installer is downloaded
-# instead. Sourcing never runs the installer itself.
+# sorted_version_tags, latest_release_tag, checkout_release, exclude_development_files) from
+# bin/install. A piped update (curl | bash) has no local copy alongside it, so the installer
+# is downloaded instead. Sourcing never runs the installer itself.
 if [[ -n "${BASH_SOURCE[0]}" ]]; then
   cbc_piped=''
   source "$(dirname "${BASH_SOURCE[0]}")/install"
@@ -221,12 +221,44 @@ update_failed() {
   error_exit "$1"
 }
 
-# Update to the latest release (or the current branch with --beta), then add any new
+# Print usage information.
+show_help() {
+  cat <<'EOF'
+Usage: bin/update [--pre-release | --beta]
+
+Update Creative Button-Card Templates, add new settings to custom/cbc_settings.yaml and
+optionally export cbc.yml.
+
+  (default)      Update to the latest release. Pre-releases are skipped.
+  --pre-release  Update to the newest release or pre-release (eg. v0.4.0-beta.1).
+  --beta         Update the checked out branch (eg. develop) to its latest commit.
+  --help         Show this help.
+
+If you're on a version newer than the one being installed (eg. a pre-release), you're asked
+before switching back to the older version.
+EOF
+}
+
+# Update to the latest release (or pre-release, or the current branch), then add any new
 # settings to custom/cbc_settings.yaml and optionally export cbc.yml.
-# @param $1 Optional --beta to update the checked out branch instead of the latest release.
+# @param $1 Optional --pre-release or --beta (see show_help).
 main() {
+  local option="$1"
   local branch
+  local current_tag
   local release_tag
+
+  case "$option" in
+    '' | --pre-release | --beta) ;;
+    --help | -h)
+      show_help
+      return
+      ;;
+    *)
+      show_help
+      error_exit "Unknown option: $option"
+      ;;
+  esac
 
   if [[ "$(basename "$(pwd)")" == "bin" ]]; then
     cd ..
@@ -249,18 +281,28 @@ main() {
 
   branch="$(git branch --show-current)"
 
-  if [[ "$1" == '--beta' ]]; then
+  if [[ "$option" == '--beta' ]]; then
     [[ -n "$branch" ]] ||
-      error_exit "--beta updates the checked out branch. Please check out a branch first (eg. git checkout develop)."
+      error_exit "--beta updates the checked out branch. Please check out a branch first (eg. git checkout develop), or use --pre-release to update to the newest pre-release."
   else
     if [[ -n "$branch" && "$branch" != "master" ]]; then
-      confirm "You are on the $branch branch! If you continue, the update will switch to the latest release and changes on this branch might be lost. Continue?" ||
+      confirm "You are on the $branch branch! If you continue, the update will switch to a release and changes on this branch might be lost. Continue?" ||
         error_exit "Update cancelled. Please commit or stash your changes before updating."
     fi
 
     git fetch -q --tags --force origin ||
       error_exit "Failed to fetch the latest release. Please check your internet connection and try again."
-    release_tag=$(latest_release_tag) || error_exit "No Creative Button-Card Templates release was found to update to."
+    release_tag=$(latest_release_tag "$option") || error_exit "No Creative Button-Card Templates release was found to update to."
+
+    # Ask before going back to an older version, eg. from v0.4.0-beta.1 to v0.3.4.
+    current_tag=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+    if [[ -n "$current_tag" && "$current_tag" != "$release_tag" &&
+      "$(sorted_version_tags "$current_tag" "$release_tag" | head -n 1)" == "$current_tag" ]]; then
+      if ! confirm "You are on $current_tag, which is newer than $release_tag. Continuing will switch back to the older $release_tag. To update to the newest pre-release instead, answer n and run bin/update --pre-release. Continue?"; then
+        info "Update cancelled. You are still on $current_tag."
+        exit 0
+      fi
+    fi
   fi
 
   info "Updating Creative Button-Card Templates..."
@@ -272,11 +314,13 @@ main() {
 
   exclude_development_files || update_failed "Failed to exclude development files from the install."
 
-  if [[ "$1" == '--beta' ]]; then
+  if [[ "$option" == '--beta' ]]; then
     warn "You are updating to a beta version from the $branch branch. This may include breaking changes and is not recommended for production use."
     git pull origin --force ||
       update_failed "Failed to pull latest changes. Please check your internet connection and try again."
   else
+    [[ "$release_tag" == "${release_tag%%-*}" ]] ||
+      warn "$release_tag is a pre-release. It may include breaking changes and is not recommended for production use."
     checkout_release "$release_tag" || update_failed "Failed to check out release $release_tag."
   fi
   restore_untracked_files

@@ -24,7 +24,7 @@ The docs have grown up a little and now live in a GitHub Pages site so they're e
 ## v0.3.4
 
 - Storage (UI) mode dashboards can now [load the templates from a URL](https://wfurphy.github.io/creative-button-card-templates/getting-started/#option-1-load-the-templates-from-a-url) with `bin/export --www` (Button-Card 7.1.0+). This makes the templates publicly readable, so read the warning first and use copy and paste if they contain anything sensitive.
-- The installer and `bin/update` only install releases (not unreleased changes) and leave out the docs, tests and other development files.
+- The installer and `bin/update` only install releases (not unreleased changes) and leave out the docs, tests and other development files. Use `bin/update --pre-release` to try pre-releases.
 - `bin/update` adds new settings (with their comments) to your `cbc_settings.yaml` without changing your values.
 
 Follow the [Updating](https://wfurphy.github.io/creative-button-card-templates/updating/#updating-to-v034) instructions. If you're updating from v0.3.3 or earlier, run `bin/update` twice.
