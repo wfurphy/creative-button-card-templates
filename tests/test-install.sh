@@ -1,39 +1,24 @@
 #!/usr/bin/env bash
 
-# Exercise installer configuration detection and non-destructive settings merging.
+# Exercise installer release selection, configuration detection and failure handling.
 set -euo pipefail
 
 repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 temporary_root="$(mktemp -d)"
 trap 'rm -rf "$temporary_root"' EXIT
+source "$repository_root/tests/helpers.sh"
 
-# Run the installer with a local git replacement that supplies the test repository.
-run_installer() {
-  local test_directory="$1"
-
-  mkdir -p "$test_directory/bin"
-  cp "$repository_root/tests/fixtures/install/git" "$test_directory/bin/git"
-  chmod +x "$test_directory/bin/git"
-
-  (
-    cd "$test_directory"
-    PATH="$test_directory/bin:$PATH" \
-      CBC_TEST_REPOSITORY="$repository_root" \
-      CBC_REPOSITORY_URL="test://creative-button-card-templates" \
-      bash "$repository_root/bin/install"
-  )
-}
-
-# Assert that two files have identical content.
-assert_files_equal() {
-  local expected_file="$1"
-  local actual_file="$2"
-
-  if ! cmp -s "$expected_file" "$actual_file"; then
-    diff -u "$expected_file" "$actual_file"
-    exit 1
-  fi
-}
+# Releases v0.9.0 and v0.10.0 (newest by version, not text), then a pre-release and an
+# unreleased master commit that must never be installed.
+source_repository="$temporary_root/source"
+create_source_repository "$source_repository"
+tag_release "$source_repository" v0.9.0
+touch "$source_repository/released.yaml"
+tag_release "$source_repository" v0.10.0
+touch "$source_repository/prerelease.yaml"
+tag_release "$source_repository" v0.11.0-beta.1
+touch "$source_repository/unreleased.yaml"
+commit_all "$source_repository" 'Unreleased change'
 
 already_configured="$temporary_root/already-configured"
 mkdir -p "$already_configured"
@@ -42,7 +27,7 @@ button_card_templates: !include_dir_merge_named creative-button-card-templates/
 views: []
 EOF
 cp "$already_configured/ui-lovelace.yaml" "$already_configured/expected.yaml"
-run_installer "$already_configured" > "$already_configured/output.log"
+run_installer "$already_configured" "$source_repository" > "$already_configured/output.log"
 assert_files_equal "$already_configured/expected.yaml" "$already_configured/ui-lovelace.yaml"
 grep -q '^[^|]*|::CBC::> Creative Button-Card Templates is already configured.*No changes were made' "$already_configured/output.log"
 
@@ -55,78 +40,39 @@ button_card_templates:
 views: []
 EOF
 cp "$existing_templates/ui-lovelace.yaml" "$existing_templates/expected.yaml"
-run_installer "$existing_templates" > "$existing_templates/output.log"
+run_installer "$existing_templates" "$source_repository" > "$existing_templates/output.log"
 assert_files_equal "$existing_templates/expected.yaml" "$existing_templates/ui-lovelace.yaml"
 grep -q '^[^|]*|::CBC::> button_card_templates.*does not include Creative Button-Card Templates.*No changes were made' "$existing_templates/output.log"
 
 new_configuration="$temporary_root/new-configuration"
 mkdir -p "$new_configuration"
 printf 'views: []\n' > "$new_configuration/ui-lovelace.yaml"
-run_installer "$new_configuration" > "$new_configuration/output.log"
+run_installer "$new_configuration" "$source_repository" > "$new_configuration/output.log"
+installed="$new_configuration/creative-button-card-templates"
 test "$(grep -c '^button_card_templates:' "$new_configuration/ui-lovelace.yaml")" -eq 1
 grep -q '^views: \[\]$' "$new_configuration/ui-lovelace.yaml"
 grep -q '^[^|]*|::CBC::> Installing Creative Button-Card Templates' "$new_configuration/output.log"
 grep -q '^[^|]*|::CBC::> Adding Creative Button-Card Templates' "$new_configuration/output.log"
-if grep -q $'\e' "$new_configuration/output.log"; then
-  echo 'Installer wrote terminal colour codes to redirected output.' >&2
+assert_no_colour_codes "$new_configuration/output.log"
+test "$(commit_of "$installed" HEAD)" = "$(commit_of "$source_repository" v0.10.0)"
+test -f "$installed/released.yaml"
+test ! -e "$installed/prerelease.yaml"
+test ! -e "$installed/unreleased.yaml"
+assert_files_equal "$repository_root/custom/cbc_settings.sample" "$installed/custom/cbc_settings.yaml"
+assert_release_files_only "$installed"
+
+no_release="$temporary_root/no-release"
+mkdir -p "$no_release"
+create_source_repository "$no_release/source"
+if run_installer "$no_release" "$no_release/source" > "$no_release/output.log" 2>&1; then
+  echo 'Installer unexpectedly succeeded without a release tag.' >&2
   exit 1
 fi
-
-merged_settings="$temporary_root/merged-settings"
-mkdir -p "$merged_settings"
-cat > "$merged_settings/cbc_settings.yaml" <<'EOF'
-cbc_settings:
-  variables:
-    _cbc_settings:
-      check_version:
-        auto: false
-        frequency: 30
-      stats:
-        generate: true
-      user_only:
-        retained: yes
-EOF
-cp "$merged_settings/cbc_settings.yaml" "$merged_settings/existing-settings.yaml"
-CBC_TEST_SETTINGS="$merged_settings/existing-settings.yaml" run_installer "$merged_settings" > "$merged_settings/output.log"
-result="$merged_settings/creative-button-card-templates/custom/cbc_settings.yaml"
-grep -q '^[[:space:]]*auto: false$' "$result"
-grep -q '^[[:space:]]*frequency: 30$' "$result"
-grep -q '^[[:space:]]*generate: true$' "$result"
-grep -q '^[[:space:]]*retained: yes$' "$result"
-grep -q '^[[:space:]]*notify: true$' "$result"
-grep -q '^[[:space:]]*hash_panels: false$' "$result"
-test "$(grep -c '^[[:space:]]*notify:' "$result")" -eq 1
-test "$(grep -c '^[[:space:]]*hash_panels:' "$result")" -eq 1
-grep -q 'New repository settings were added.*existing settings were preserved' "$merged_settings/output.log"
-
-missing_section="$temporary_root/missing-section"
-mkdir -p "$missing_section"
-cat > "$missing_section/existing-settings.yaml" <<'EOF'
-cbc_settings:
-  variables:
-    _cbc_settings:
-      check_version:
-        auto: false
-        frequency: 30
-        notify: false
-EOF
-CBC_TEST_SETTINGS="$missing_section/existing-settings.yaml" run_installer "$missing_section" > "$missing_section/output.log"
-result="$missing_section/creative-button-card-templates/custom/cbc_settings.yaml"
-grep -q '^      stats:$' "$result"
-grep -q '^        generate: false$' "$result"
-grep -q '^        hash_panels: false$' "$result"
-
-current_settings="$temporary_root/current-settings"
-mkdir -p "$current_settings"
-CBC_TEST_SETTINGS="$repository_root/custom/cbc_settings.sample" run_installer "$current_settings" > "$current_settings/output.log"
-assert_files_equal \
-  "$repository_root/custom/cbc_settings.sample" \
-  "$current_settings/creative-button-card-templates/custom/cbc_settings.yaml"
-grep -q 'already includes all settings from the repository' "$current_settings/output.log"
+test ! -e "$no_release/creative-button-card-templates/custom/cbc_settings.yaml"
 
 clone_failure="$temporary_root/clone-failure"
 mkdir -p "$clone_failure"
-if CBC_TEST_GIT_FAILURE=1 run_installer "$clone_failure" > "$clone_failure/output.log"; then
+if run_installer "$clone_failure" "$temporary_root/missing-repository" > "$clone_failure/output.log" 2>&1; then
   echo 'Installer unexpectedly succeeded after a clone failure.' >&2
   exit 1
 fi

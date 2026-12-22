@@ -1,5 +1,12 @@
 # Updating
 
+## Updating to v0.3.4
+
+v0.3.4 changes how Creative Button-Card Templates is installed and updated ([#27](https://github.com/wfurphy/creative-button-card-templates/issues/27)). No changes to your dashboard's card settings are needed.
+
+- `bin/update` now updates to the latest release and adds any new settings to your `custom/cbc_settings.yaml`. If you're updating from v0.3.3 or earlier, run `bin/update` **twice**: the first run still uses your old update script, and the second switches to the release, leaves out the development files and adds the new settings.
+- In Storage (UI) mode you can now [load the templates from a URL](getting-started.md#option-1-load-the-templates-from-a-url) instead of copying and pasting them. Read the warning there first: the templates become publicly readable.
+
 ## Updating to v0.3.3
 
 v0.3.3 fixes cards broken by Button-Card 7.1 ([#23](https://github.com/wfurphy/creative-button-card-templates/issues/23)). No changes to your dashboard's card settings are needed. Follow the YAML or Storage (UI) mode steps below. In Storage (UI) mode, you must copy the new `cbc.yml` into your dashboard to get the fix.
@@ -31,8 +38,28 @@ v0.3.3 fixes cards broken by Button-Card 7.1 ([#23](https://github.com/wfurphy/c
 bin/update
 ```
 
+`bin/update` (and the v0.2.x command above):
+
+- Updates to the latest release. Unreleased changes and pre-releases are skipped unless you ask for them:
+    - `bin/update --pre-release` updates to the newest release or pre-release (eg. `v0.4.0-beta.1`). Pre-releases may include breaking changes. Once a newer release is out, `bin/update --pre-release` moves you to it.
+    - `bin/update --beta` updates the branch you have checked out (eg. `develop`) to its latest commit.
+- Asks before going back to an older version. For example, a plain `bin/update` on `v0.4.0-beta.1` while the latest release is `v0.3.4` asks before switching you back to `v0.3.4`. Answer `n` to stay where you are.
+- Leaves out files that are only used to develop the templates (`docs`, `tests` and dot folders such as `.github`).
+- Adds any new settings, with their comments, to your `custom/cbc_settings.yaml`. Your existing settings and values aren't changed.
 
 ## Storage (UI) Mode
+
+### Templates loaded from a URL
+
+If your dashboards load the templates with `button_card_templates_url: /local/cbc.yml` (see [Getting Started](getting-started.md#option-1-load-the-templates-from-a-url)):
+
+1. Follow the [YAML Mode](#yaml-mode) steps above to run `bin/update`, and answer `y` when asked if you would also like to update `cbc.yml`. This also updates `/config/www/cbc.yml`. If you skipped the prompt, run `bin/export --www` afterwards.
+2. Reload your dashboards.
+
+!!! danger "Your templates are public"
+    `/config/www/cbc.yml` can be read by anyone who can reach your Home Assistant, without logging in. If you've added anything sensitive to your custom templates or `cbc_settings`, delete `/config/www/cbc.yml`, remove `button_card_templates_url` from your dashboards and switch to copy and paste below.
+
+### Templates copied and pasted
 
 > If you have custom templates follow the instructions above for Upgrade and then run `bin/export` to create an updated `cbc.yml` file with your custom templates included. If you have no custom templates then simply download the latest `cbc.yml` from the releases page.
 

@@ -13,7 +13,7 @@ creative-button-card-templates/
     cbc_settings.sample
 ```
 
-In Storage (UI) mode, the same settings are included in the generated `cbc.yml`. Edit the `cbc_settings:` block before you paste it into the Raw Configuration Editor, or update your local `custom/cbc_settings.yaml` and run `bin/export` again.
+In Storage (UI) mode, the same settings are included in the generated `cbc.yml`. Edit the `cbc_settings:` block before you paste it into the Raw Configuration Editor, or update your local `custom/cbc_settings.yaml` and run `bin/export` again. If your dashboards [load the templates from a URL](../getting-started.md#option-1-load-the-templates-from-a-url), run `bin/export --www` instead. That file is public, so don't put anything sensitive in your settings.
 
 The values live under:
 

@@ -1,36 +1,105 @@
-#!/bin/sh
-#!/bin/sed -r
+#!/bin/bash
 
-ic='custom/*.yaml'
-sc=''
-comments=''
+set -e
 
-if [ ! -f 'button_landscape.yaml' ]; then
-  echo "::ERROR::> This command must be run in the directory containing the Creative Button-Card Templates!"
-  exit
-fi
+# Load the shared colours and helpers (info, warn, error, error_exit) from bin/install.
+source "$(dirname "${BASH_SOURCE[0]}")/install"
 
-for arg in "$@"; do
-  case "$arg" in
-    --no-custom)
-      ic=''
-      sc="${sc}, excluding custom,"
-      shift
-    ;;
-    --comments)
-      comments="true"
-      sc="${sc}, including comments,"
-      shift
-    ;;
-  esac
-done
+# Home Assistant serves <config>/www as /local. The templates are installed in the config
+# directory, so www sits alongside them.
+readonly CBC_WWW_DIRECTORY="../www"
+readonly CBC_WWW_FILE="$CBC_WWW_DIRECTORY/cbc.yml"
 
-if [ -z "$comments" ]; then
-  echo 'button_card_templates:' > cbc.yml && cat addons/*.yaml *.yaml $ic | sed -nr '/^ *(#{2}|#\s)/!p' | sed -n '/^ *\/\/ /!p' | sed -n '/^ *$/!p' | sed 's/^/  /' | sed 's/\(__cbclm: \)yaml/\1storage/' >> cbc.yml
-else
-  echo 'button_card_templates:' > cbc.yml && cat addons/*.yaml *.yaml $ic | sed -n '/^ *$/!p' | sed 's/^/  /' | sed 's/\(__cbclm: \)yaml/\1storage/' >> cbc.yml
-fi
-echo "  __END_CBC_TEMPLATES__: {}" >> cbc.yml
+# Print usage information.
+show_help() {
+  cat <<'EOF'
+Usage: bin/export [--www] [--no-custom] [--comments]
 
-echo "::> Creative Button-Card Templates${sc} exported to cbc.yml"
-echo "::> You can now copy the contents of cbc.yml into your dashboard's Raw Editor in Home Assistant"
+Export Creative Button-Card Templates for Storage (UI) mode dashboards.
+
+  (default)    Write cbc.yml to copy and paste into a dashboard's Raw Configuration Editor.
+  --www        Also publish the templates to /config/www/cbc.yml so dashboards can load them
+               with button_card_templates_url: /local/cbc.yml (Button-Card 7.1.0+).
+               WARNING: files in /config/www are public. Anyone who can reach your Home
+               Assistant can read them without logging in. If your templates contain
+               anything sensitive, use copy and paste instead.
+  --no-custom  Leave out your custom templates (custom/*.yaml).
+  --comments   Keep comments.
+  --help       Show this help.
+EOF
+}
+
+# Print every template (addons, core, then custom) as top-level YAML keys.
+# @param $1 Custom template glob, or "" to leave custom templates out.
+# @param $2 "true" to keep comments.
+export_templates() {
+  local custom_files="$1"
+
+  # $custom_files is unquoted so the glob expands.
+  # shellcheck disable=SC2086
+  if [[ "$2" == "true" ]]; then
+    cat addons/*.yaml *.yaml $custom_files | sed -n '/^ *$/!p'
+  else
+    cat addons/*.yaml *.yaml $custom_files | sed -nr '/^ *(#{2}|#[[:space:]])/!p' | sed -n '/^ *\/\/ /!p' | sed -n '/^ *$/!p'
+  fi
+  echo '__END_CBC_TEMPLATES__: {}'
+}
+
+# Write cbc.yml, and the public /config/www copy with --www.
+# @param ... Options (see show_help).
+main() {
+  local custom_files='custom/*.yaml'
+  local comments=''
+  local publish=''
+  local summary=''
+  local templates
+
+  for option in "$@"; do
+    case "$option" in
+      --www) publish='true' ;;
+      --no-custom)
+        custom_files=''
+        summary="${summary}, excluding custom,"
+        ;;
+      --comments)
+        comments='true'
+        summary="${summary}, including comments,"
+        ;;
+      --help | -h)
+        show_help
+        return
+        ;;
+      *)
+        show_help
+        error_exit "Unknown option: $option"
+        ;;
+    esac
+  done
+
+  if [[ ! -f 'button_landscape.yaml' ]]; then
+    error_exit "This command must be run in the directory containing the Creative Button-Card Templates!"
+  fi
+
+  templates="$(export_templates "$custom_files" "$comments")"
+
+  {
+    echo 'button_card_templates:'
+    printf '%s\n' "$templates" | sed 's/^/  /'
+  } > cbc.yml
+  info "Creative Button-Card Templates${summary} exported to cbc.yml" "✅"
+  info "You can now copy the contents of cbc.yml into your dashboard's Raw Configuration Editor in Home Assistant."
+
+  if [[ -z "$publish" ]]; then
+    return
+  fi
+
+  warn "Publishing the templates to $CBC_WWW_FILE. Files in the www folder are PUBLIC: anyone who can reach your Home Assistant can read them without logging in. If your templates contain anything sensitive (eg. names, addresses, codes or tokens), delete $CBC_WWW_FILE and use copy and paste instead."
+  if [[ ! -d "$CBC_WWW_DIRECTORY" ]]; then
+    mkdir "$CBC_WWW_DIRECTORY"
+    warn "Created the www folder. Restart Home Assistant before loading /local/cbc.yml, as it only serves www if the folder existed at startup."
+  fi
+  printf '%s\n' "$templates" > "$CBC_WWW_FILE"
+  info "Published to $CBC_WWW_FILE. Load it in a dashboard with: button_card_templates_url: /local/cbc.yml" "✅"
+}
+
+main "$@"
