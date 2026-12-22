@@ -140,7 +140,7 @@ main() {
     configure_dashboard ../ui-lovelace.yaml
   else
     echo ""
-    warn "WARNING: ui-lovelace.yaml not found."
+    warn "ui-lovelace.yaml not found, so no dashboard was changed. If you use Storage (UI) mode dashboards, see the Getting Started docs to load the templates with bin/export."
   fi
 
   info "To use CBCT in your other dashboards just add the following to the top of any

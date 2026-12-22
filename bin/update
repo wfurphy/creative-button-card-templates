@@ -291,8 +291,13 @@ main() {
 
   info "Update complete!${release_tag:+ You are now on release $release_tag.}" "✅"
 
-  if confirm "Would you also like to update cbc.yml? This is the file you can copy and paste in your Home Assistant dashboard configuration."; then
-    bin/export
+  # Refresh the public copy too when the templates are loaded from /config/www.
+  if confirm "Would you also like to update cbc.yml? This is the file you can copy and paste in your Home Assistant dashboard configuration (and /config/www/cbc.yml if you load the templates from there)."; then
+    if [[ -f ../www/cbc.yml ]]; then
+      bin/export --www
+    else
+      bin/export
+    fi
   fi
 }
 

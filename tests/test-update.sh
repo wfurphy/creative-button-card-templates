@@ -120,6 +120,17 @@ rm "$settings"
 run_update n > "$temporary_root/created.log"
 assert_files_equal "$installed/custom/cbc_settings.sample" "$settings"
 
+# Exporting after the update also refreshes templates published to /config/www.
+mkdir -p "$temporary_root/config/www"
+echo 'stale: {}' > "$temporary_root/config/www/cbc.yml"
+run_update y > "$temporary_root/export.log"
+test -f "$installed/cbc.yml"
+if grep -q '^stale:' "$temporary_root/config/www/cbc.yml"; then
+  echo 'Update did not refresh the published templates.' >&2
+  exit 1
+fi
+grep -q '^__END_CBC_TEMPLATES__: {}$' "$temporary_root/config/www/cbc.yml"
+
 rm "$installed/my_template.yaml"
 assert_release_files_only "$installed"
 
