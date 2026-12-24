@@ -37,9 +37,10 @@ nav:
   - Updating: updating.md
   - Templates: templates.md
   - Reference:
+      - Using the Templates: reference/using-the-templates.md
       - Addons: reference/addons.md
       - Helpers: reference/helpers.md
-      - Advanced Usage: reference/advanced-usage.md
+      - Advanced: reference/advanced-usage.md
       - Settings: reference/settings.md
   - Customisation: customisation.md
   - Thanks: thanks.md
