@@ -865,8 +865,8 @@ Displays the icon and state of an entity only. Good for displaying information n
 | `icon_opactiy` | Number | `0` | Override icon opacity (transparent templates default to full opacity). |
 | `icon_offset_x` | Number/String | `0` | Horizontal offset for the icon (percentage or CSS length). |
 | `icon_offset_y` | Number/String | `0` | Vertical offset for the icon (percentage or CSS length). |
-
-`rotate` is supported as an alias for `spin`.
+| `rotate` | Boolean | `false` | Continuously rotate the icon. |
+| `spin` | Boolean | `false` | _Deprecated_, use `rotate`. Still works for now but will be removed in a future version. |
 
 ### Mini Info Example YAML
 
