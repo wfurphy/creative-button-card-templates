@@ -5,7 +5,7 @@
 v0.3.4 changes how Creative Button-Card Templates is installed and updated ([#27](https://github.com/wfurphy/creative-button-card-templates/issues/27)). No changes to your dashboard's card settings are needed.
 
 - `bin/update` now updates to the latest release and adds any new settings to your `custom/cbc_settings.yaml`. If you're updating from v0.3.3 or earlier, run `bin/update` **twice**: the first run still uses your old update script, and the second switches to the release, leaves out the development files and adds the new settings. If the second run says you're on unreleased changes made after the release, answer `y` to switch to the release.
-- In Storage (UI) mode you can now [load the templates from a URL](getting-started.md#option-1-load-the-templates-from-a-url) instead of copying and pasting them. Read the warning there first: the templates become publicly readable.
+- In Storage (UI) mode you can now [load the templates from a URL](getting-started/index.md#option-1-load-the-templates-from-a-url) instead of copying and pasting them. Read the warning there first: the templates become publicly readable.
 
 ## Updating to v0.3.3
 
@@ -52,7 +52,7 @@ bin/update
 
 ### Templates loaded from a URL
 
-If your dashboards load the templates with `button_card_templates_url: /local/cbc.yml` (see [Getting Started](getting-started.md#option-1-load-the-templates-from-a-url)):
+If your dashboards load the templates with `button_card_templates_url: /local/cbc.yml` (see [Getting Started](getting-started/index.md#option-1-load-the-templates-from-a-url)):
 
 1. Follow the [YAML Mode](#yaml-mode) steps above to run `bin/update`. It refreshes `/config/www/cbc.yml` automatically. You can also run `bin/export --www` at any time.
 2. Reload your dashboards.
