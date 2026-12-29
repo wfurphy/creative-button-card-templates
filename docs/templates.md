@@ -865,8 +865,7 @@ Displays the icon and state of an entity only. Good for displaying information n
 | `icon_opactiy` | Number | `0` | Override icon opacity (transparent templates default to full opacity). |
 | `icon_offset_x` | Number/String | `0` | Horizontal offset for the icon (percentage or CSS length). |
 | `icon_offset_y` | Number/String | `0` | Vertical offset for the icon (percentage or CSS length). |
-| `rotate` | Boolean | `false` | Continuously rotate the icon. |
-| `spin` | Boolean | `false` | _Deprecated_, use `rotate`. Still works for now but will be removed in a future version. |
+| `spin` | Boolean | `false` | Continuously rotate the icon. |
 
 ### Mini Info Example YAML
 
@@ -883,7 +882,7 @@ Displays the icon and state of an entity only. Good for displaying information n
     attribute: current_position
     units: 'SPIN'
     state: '↻'
-    rotate: true
+    spin: true
     icon_color: 'rgba(247, 138, 80, 0.2)'
   icon: mdi:fan
 - type: custom:button-card #                   ####| Inline |####>
