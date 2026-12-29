@@ -58,7 +58,7 @@ variables:
 
 ### Helper Variables
 
-There are a couple of shared helper variables available for building tidy Javascript templates. They always start with a `$` and are documented in [Helpers](helpers.md).
+There are a couple of shared helper variables available for building tidy Javascript templates. They always start with a `$` and are documented in [Helpers](../reference/helpers.md).
 
 ```yaml
 type: custom:button-card

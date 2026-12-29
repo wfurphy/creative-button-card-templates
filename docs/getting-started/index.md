@@ -120,4 +120,4 @@ Whenever you change your custom templates or `custom/cbc_settings.yaml`, run `bi
 7. On that blank first line, **paste** the copied text from `cbc.yml`.
 8. Click **Save** and close the raw configuration editor.
 
-Once installed, head to [Using the Templates](reference/using-the-templates.md) to add your first card.
+Once installed, head to [Using the Templates](using-the-templates.md) to add your first card.
