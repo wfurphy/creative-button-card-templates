@@ -1,6 +1,6 @@
 # Addons
 
-You can use any addon by including it after your template in a list as shown in the example above. Addons with a star (*) are included in _most_ templates already.
+You can use any addon by including it after your template in a list as shown in [Using the Templates](../getting-started/using-the-templates.md). Addons with a star (*) are included in _most_ templates already.
 
 ## Date Time (`datetime`)
 

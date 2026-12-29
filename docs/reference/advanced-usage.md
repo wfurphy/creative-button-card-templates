@@ -1,4 +1,4 @@
-# Advanced Usage
+# Advanced
 
 There are some addons and cards which are really only going to be of interest to you if you want to customise cards or are having some issues you don't understand.
 

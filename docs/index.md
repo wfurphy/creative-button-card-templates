@@ -15,7 +15,7 @@ I made this repo for my friends who were asking me the above question. If you're
 
 ## Quick Links
 
-[:material-download: Install](getting-started.md){ .md-button .md-button--primary }
+[:material-download: Install](getting-started/index.md){ .md-button .md-button--primary }
 [:material-view-dashboard: Browse Templates](templates.md){ .md-button }
 [:material-puzzle: Addons](reference/addons.md){ .md-button }
 [:material-image-multiple: Examples](examples.md){ .md-button }
@@ -29,7 +29,7 @@ I made this repo for my friends who were asking me the above question. If you're
 
 ## New In v0.3.4
 
-- Storage (UI) mode dashboards can [load the templates from a URL](getting-started.md#option-1-load-the-templates-from-a-url) with `bin/export --www` (Button-Card 7.1.0+). This publishes the templates, so read the warning first.
+- Storage (UI) mode dashboards can [load the templates from a URL](getting-started/index.md#load-the-templates-from-a-url) with `bin/export --www` (Button-Card 7.1.0+). This publishes the templates, so read the warning first.
 - The installer and `bin/update` only install releases and leave out the docs, tests and other development files. Use `bin/update --pre-release` to try pre-releases.
 - `bin/update` adds new settings (with their comments) to your `cbc_settings.yaml` without changing your values.
 
